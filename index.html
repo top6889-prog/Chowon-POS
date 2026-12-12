@@ -204,7 +204,8 @@ main{flex:1;overflow:auto;position:relative}
 
 <style>
 .tkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
-.tk{background:var(--panel);border-radius:6px;border-top:8px solid var(--red);padding:14px 16px;box-shadow:0 10px 24px -16px rgba(0,0,0,.4);animation:pop .35s ease-out}
+.tk{background:var(--panel);border-radius:6px;border-top:8px solid var(--red);padding:14px 16px;box-shadow:0 10px 24px -16px rgba(0,0,0,.4)}
+.tk.fresh{animation:pop .35s ease-out}
 @keyframes pop{from{transform:scale(.94);opacity:0}}
 .tk .h{display:flex;align-items:baseline;gap:8px;border-bottom:2px dashed var(--line);padding-bottom:8px}
 .tk .h b{font-size:22px}.tk .h span{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -569,25 +570,25 @@ $('#logout').onclick=()=>ask('이 기기에서 로그아웃할까요?','다시 �
 /* ---------- 실시간 데이터 ---------- */
 const CATS=['식사','면류','안주','음료·주류'];
 const DEFCFG={shop:'우리식당',nT:12,cats:CATS,tk:{d:'',n:0}};
-let CFG={...DEFCFG},MENUS=[],TABLES={},TICKETS=[],SALES={},salesSubs={},loaded={m:0,t:0};
+const fixedSales=new Set();let CFG={...DEFCFG},MENUS=[],TABLES={},TICKETS=[],SALES={},salesSubs={},loaded={m:0,t:0};
 const onErr=e=>{console.error(e);toast(errMsg(e),1)};
 function start(){
   unsubs.forEach(f=>f());unsubs=[];salesSubs={};
-  unsubs.push(onSnapshot(doc(db,'config','shop'),s=>{if(s.exists()||!s.metadata?.fromCache)cfgLoaded=true;CFG={...DEFCFG,...(s.data()||{})};CFG_MA={mode:CFG.mascot||'default',img:CFG.mascotImg||''};render()},onErr));
-  unsubs.push(onSnapshot(collection(db,'menus'),s=>{MENUS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));loaded.m=1;render()},onErr));
+  unsubs.push(onSnapshot(doc(db,'config','shop'),s=>{if(s.exists()||!s.metadata?.fromCache)cfgLoaded=true;CFG={...DEFCFG,...(s.data()||{})};CFG_MA={mode:CFG.mascot||'default',img:CFG.mascotImg||''};queueRender()},onErr));
+  unsubs.push(onSnapshot(collection(db,'menus'),s=>{MENUS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));loaded.m=1;queueRender()},onErr));
   unsubs.push(onSnapshot(collection(db,'tables'),s=>{TABLES={};s.docs.forEach(d=>TABLES[d.id]=d.data());loaded.t=1;onTables()},onErr));
   let first=true;
   unsubs.push(onSnapshot(query(collection(db,'tickets'),where('done','==',false)),s=>{
     const fresh=first?[]:s.docChanges().filter(c=>c.type==='added');first=false;
     TICKETS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);
-    if(fresh.length&&beepOn)beep();render()},onErr));
+    if(fresh.length&&beepOn)beep();queueRender()},onErr));
   watchDays();
   go(LS.get('pos-view','tables'));
 }
 function watchDays(){
   const want=new Set([today(),sd.value||today()]);
   for(const d of Object.keys(salesSubs))if(!want.has(d)){salesSubs[d]();delete salesSubs[d];delete SALES[d]}
-  for(const d of want)if(!salesSubs[d])salesSubs[d]=onSnapshot(query(collection(db,'sales'),where('day','==',d)),s=>{SALES[d]=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.ts-b.ts);SALES[d].forEach(v=>{if(v.net===undefined)updateDoc(doc(db,'sales',v.id),saleAgg(v)).catch(()=>{})});if(d===today()){delete taxCache[d.slice(0,4)];}if(d===today())for(const k of Object.keys(pCache))if(k.endsWith(d.slice(0,7))||k.endsWith(':'+d.slice(0,4)))delete pCache[k];render()},onErr);
+  for(const d of want)if(!salesSubs[d])salesSubs[d]=onSnapshot(query(collection(db,'sales'),where('day','==',d)),s=>{SALES[d]=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.ts-b.ts);SALES[d].forEach(v=>{if(v.net===undefined&&!fixedSales.has(v.id)){fixedSales.add(v.id);updateDoc(doc(db,'sales',v.id),saleAgg(v)).catch(e=>console.warn('예전 기록 보정 실패',e))}});if(d===today()){delete taxCache[d.slice(0,4)];}if(d===today())for(const k of Object.keys(pCache))if(k.endsWith(d.slice(0,7))||k.endsWith(':'+d.slice(0,4)))delete pCache[k];queueRender()},onErr);
 }
 const net=()=>{const on=navigator.onLine;$('#net').textContent=on?'● 연결됨':'오프라인 — 연결되면 자동 저장';$('#net').classList.toggle('off',!on)};
 addEventListener('online',net);addEventListener('offline',net);net();
@@ -626,6 +627,8 @@ function go(v){if(v==='order'&&!draft)v='tables';if(lockedOut(v))v='tables';if(L
   $('#lockPill').hidden=!LOCK;$('#main').scrollTop=0;render()}
 $$('nav button').forEach(b=>b.onclick=()=>leave(()=>{mv.on=false;mv.src=null;const v=b.dataset.v;
   if(lockedOut(v)){if(lockWait())return;return needPin('잠긴 화면이에요','이 기기는 테이블 전용으로 잠겨 있어요. 관리자 PIN을 넣으면 열리고, 테이블 화면으로 돌아오면 다시 잠겨요.',()=>{unlocked=true;go(v)})}go(v)}));
+/* 데이터 알림이 몰려와도 화면은 한 프레임에 한 번만 다시 그림 */
+let rq=0;const queueRender=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})};
 function render(){
   $('#shopName').textContent=CFG.shop;document.title=CFG.shop+' POS';$('#hdrMa').innerHTML=maHTML(34);
   $('#hdrTot').textContent=won((SALES[today()]||[]).filter(s=>!s.cx).reduce((a,s)=>a+s.total,0));
@@ -674,7 +677,7 @@ function onTables(){
     const remote=JSON.stringify(TABLES[draft.target]?.items||[]);
     if(remote!==draft.base){if(!dirty()){draft.items=JSON.parse(remote);draft.base=remote;draft.remote=false}else draft.remote=true}
   }
-  render();
+  queueRender();
 }
 
 /* ---------- 주문 ---------- */
@@ -840,12 +843,18 @@ $('#payF').onsubmit=e=>{e.preventDefault();guard(async()=>{
 let beepOn=LS.get('pos-beep',false),actx=null;
 function beep(){try{actx=actx||new AudioContext();[0,.22].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.18);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}}
 $('#beepBtn').onclick=()=>{beepOn=!beepOn;LS.set('pos-beep',beepOn);if(beepOn)beep();rKitchen()};
+let tkSig='',tkSeen=new Set();
 function rKitchen(){
   const now=Date.now();
   $('#beepBtn').textContent=beepOn?'알림음 끄기':'알림음 켜기';$('#beepBtn').classList.toggle('dark',beepOn);
   $('#tkKpi').textContent=`대기 ${TICKETS.length}건`;
-  $('#tkgrid').innerHTML=TICKETS.length?TICKETS.map(k=>{const m=Math.floor((now-k.ts)/60000);return `<div class="tk ${m>=15?'old':''}"><div class="h"><b>${esc(k.label)}</b><span>${hm(k.ts)} · ${m}분 전</span></div>${(k.lines||[]).map(l=>`<div class="l ${l.d<0?'minus':''}"><span class="d">${l.d>0?'+':'−'}${Math.abs(l.d)}</span><span>${esc(l.name)}${l.svc?' <span class="svc">서비스</span>':''}${l.d<0?' (취소'+(l.reason?': '+esc(l.reason):'')+')':''}</span></div>`).join('')}<button class="pri" data-done="${esc(k.id)}">조리 완료</button></div>`}).join(''):`<div class="empty" style="grid-column:1/-1;display:grid;justify-items:center;gap:8px">${maHTML(96)}대기 중인 주문이 없어요. 홀에서 [주방 전송]을 누르면 여기에 바로 떠요.</div>`;
-  $$('[data-done]').forEach(b=>b.onclick=()=>{b.disabled=true;updateDoc(doc(db,'tickets',b.dataset.done),{done:true,doneAt:Date.now()}).catch(e=>{b.disabled=false;onErr(e)})});
+  const sig=JSON.stringify(TICKETS.map(k=>[k.id,k.label,k.lines]))+'|'+CFG_MA.mode+CFG_MA.img.length;
+  if(sig!==tkSig||!$('#tkgrid').children.length){tkSig=sig;
+    $('#tkgrid').innerHTML=TICKETS.length?TICKETS.map(k=>`<div class="tk${tkSeen.has(k.id)?'':' fresh'}" data-id="${esc(k.id)}"><div class="h"><b>${esc(k.label)}</b><span class="el"></span></div>${(k.lines||[]).map(l=>`<div class="l ${l.d<0?'minus':''}"><span class="d">${l.d>0?'+':'−'}${Math.abs(l.d)}</span><span>${esc(l.name)}${l.svc?' <span class="svc">서비스</span>':''}${l.d<0?' (취소'+(l.reason?': '+esc(l.reason):'')+')':''}</span></div>`).join('')}<button class="pri" data-done="${esc(k.id)}">조리 완료</button></div>`).join(''):`<div class="empty" style="grid-column:1/-1;display:grid;justify-items:center;gap:8px">${maHTML(96)}대기 중인 주문이 없어요. 홀에서 [주방 전송]을 누르면 여기에 바로 떠요.</div>`;
+    TICKETS.forEach(k=>tkSeen.add(k.id));
+    $$('[data-done]').forEach(b=>b.onclick=()=>{b.disabled=true;updateDoc(doc(db,'tickets',b.dataset.done),{done:true,doneAt:Date.now()}).catch(e=>{b.disabled=false;onErr(e)})})}
+  $$('#tkgrid .tk').forEach(el=>{const k=TICKETS.find(t=>t.id===el.dataset.id);if(!k)return;const m=Math.floor((now-k.ts)/60000),t=`${hm(k.ts)} · ${m}분 전`;
+    const sp=el.querySelector('.el');if(sp.textContent!==t)sp.textContent=t;el.classList.toggle('old',m>=15)});
 }
 
 /* ---------- 매출 ---------- */
