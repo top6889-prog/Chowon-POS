@@ -19,7 +19,7 @@ const firebaseConfig = {
   storageBucket: "chowon-pos.firebasestorage.app",
   messagingSenderId: "472573431763",
   appId: "1:472573431763:web:8e8571b7fb392171786926"
-}// ← Firebase에서 복사한 'const firebaseConfig = { ... };' 전체로 이 줄을 바꾸기
+};// ← Firebase에서 복사한 'const firebaseConfig = { ... };' 전체로 이 줄을 바꾸기
 const SHOP_EMAIL = "hyungok0505+pos@gmail.com"; // ← 2단계에서 만든 가게 이메일
 // ▲▲▲▲▲▲▲▲▲▲ 여기까지 ▲▲▲▲▲▲▲▲▲▲
 </script>
@@ -65,7 +65,7 @@ input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-
 #boot code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 </style>
 <div id="boot"><div class="card">
-  <h1 id="bootTitle">식당 POS</h1>
+  <div id="bootMa" style="display:grid;place-items:center;margin-bottom:6px"></div><h1 id="bootTitle">식당 POS</h1>
   <p id="bootMsg">불러오는 중…</p>
   <form id="loginF" hidden>
     <label for="lE">가게 이메일</label><input id="lE" type="email" autocomplete="username" required>
@@ -96,7 +96,7 @@ main{flex:1;overflow:auto;position:relative}
 .sp{flex:1}
 </style>
 <header hidden id="hdr"><div class="in">
-  <button id="shopBtn" title="가게 설정"><b id="shopName">우리식당</b><span id="clock"></span></button>
+  <span id="hdrMa"></span><button id="shopBtn" title="가게 설정"><b id="shopName">우리식당</b><span id="clock"></span></button>
   <nav>
     <button data-v="tables">테이블</button>
     <button data-v="kitchen">주방<span class="cnt" id="tkCnt" hidden></span></button>
@@ -270,9 +270,10 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
 <section id="v-menu" class="wrap" hidden>
   <div class="bar">
     <h2>메뉴 관리</h2><span class="sp"></span>
-    <button id="catBtn">분류 관리</button><button class="pri" id="addMenu">+ 새 메뉴</button>
+    <button id="roBtn">순서 바꾸기</button><button id="catBtn">분류 관리</button><button class="pri" id="addMenu">+ 새 메뉴</button>
   </div>
   <div class="cats" id="mcats"></div>
+  <p id="roHint" hidden>☰ 카드를 길게 눌러 끌어 옮기거나 ▲▼를 누르세요. 주문 화면 메뉴판도 이 순서대로 바뀌어요. 다 했으면 [순서 완료]를 누르세요.</p>
   <div class="mlist" id="mlist"></div>
 </section>
 </main>
@@ -306,6 +307,24 @@ dialog::backdrop{background:rgba(20,15,12,.55)}
 .sw button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:12px;min-height:64px}
 .sw i{width:28px;height:28px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .sw button[aria-pressed=true]{border:2px solid var(--ink)}
+.mc.ro{touch-action:none;cursor:grab;flex-direction:row;align-items:center;gap:10px;padding:10px 12px}
+.mc.ro .grip{font-size:22px;color:var(--mute);padding:0 2px;line-height:1}
+.mc.ro .nm{flex:1;display:flex;flex-direction:column;line-height:1.3}
+.mc.ro .nm b{font-size:16px}
+.mc.ro .ud{display:flex;gap:4px}.mc.ro .ud button{min-height:44px;min-width:44px;padding:0;font-size:16px}
+.mc.drag{opacity:.92;box-shadow:0 16px 34px -12px rgba(0,0,0,.5);border:2px solid var(--mus);transform:scale(1.03);z-index:2;position:relative}
+#roHint{margin:0 0 10px;font-size:14px;background:color-mix(in srgb,var(--mus) 20%,var(--panel));border:1px solid var(--mus);border-radius:10px;padding:8px 12px;font-weight:600}
+.reasons{display:flex;flex-wrap:wrap;gap:6px}.reasons button{flex:1 1 auto}
+#hdrMa{background:#fff;border-radius:50%;padding:3px;display:grid;place-items:center}
+#hdrMa:empty{display:none}
+#cele{position:fixed;inset:0;display:grid;place-items:center;z-index:70;pointer-events:none}
+#cele .in{background:var(--panel);color:var(--ink);border-radius:24px;padding:20px 34px 18px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:celeIn .45s cubic-bezier(.2,1.5,.4,1)}
+#cele .in>div{display:grid;place-items:center;animation:hop .55s ease-in-out 2}
+#cele b{display:block;font-size:24px;margin-top:6px}
+@keyframes celeIn{from{transform:scale(.5);opacity:0}}
+@keyframes hop{50%{transform:translateY(-16px)}}
+.vlist{font-size:14px;display:grid;gap:2px;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.vlist div{display:flex;gap:8px}.vlist span:last-child{margin-left:auto;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(160px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;transition:transform .25s;z-index:60;font-weight:600;max-width:92vw;text-align:center}
 #toast.on{transform:translateX(-50%)}#toast.err{background:var(--red);color:var(--onacc)}
 </style>
@@ -349,6 +368,7 @@ dialog::backdrop{background:rgba(20,15,12,.55)}
   <label for="fN">메뉴 이름</label><input id="fN" required maxlength="30" placeholder="예: 돼지 김치찌개">
   <label for="fP">가격 (원)</label><input id="fP" type="number" min="0" step="any" required inputmode="numeric" placeholder="9000">
   <label for="fC">분류</label><select id="fC"></select>
+  <div id="fPosW"><label for="fPos">메뉴판 위치</label><select id="fPos"><option value="front">맨 앞에 넣기</option><option value="back">맨 뒤에 넣기</option></select></div>
   <div class="dfoot"><button type="button" data-close>취소</button><button class="pri">저장</button></div>
 </form></dialog>
 
@@ -364,6 +384,12 @@ dialog::backdrop{background:rgba(20,15,12,.55)}
   <span class="lb">포스 색상 (이 기기)</span><div class="sw" id="sw"></div>
   <div class="rw" style="margin-top:8px"><span class="mute" style="font-size:14px">직접 고르기</span><input type="color" id="swC" style="width:64px;padding:4px;cursor:pointer"></div>
   <span class="lb">화면 밝기 (이 기기)</span><div class="seg" id="modeSeg"><button type="button" class="chip" data-md="auto">자동</button><button type="button" class="chip" data-md="light">밝게</button><button type="button" class="chip" data-md="dark">어둡게</button></div>
+  <span class="lb">관리자 PIN (모든 기기)</span>
+  <div class="rw"><span id="pinState" style="font-size:15px"></span><button type="button" id="pinSet">PIN 설정</button></div>
+  <p class="mute" style="font-size:13px;margin:2px 0 0">주방에 보낸 메뉴 취소, 서비스로 바꾸기, 결제 취소 때 PIN을 물어봐요.</p>
+  <span class="lb">캐릭터 (모든 기기)</span>
+  <div class="seg" id="maSeg"><button type="button" class="chip" data-ma="default">기본 캐릭터</button><button type="button" class="chip" data-ma="custom">내 그림</button><button type="button" class="chip" data-ma="off">끄기</button></div>
+  <div class="rw" style="margin-top:8px"><span id="maPrev" style="display:grid;place-items:center;min-height:64px"></span><button type="button" id="maPick">그림 올리기</button><input type="file" id="maFile" accept="image/*" hidden></div>
   <div class="rw" style="margin-top:16px;border-top:1px dashed var(--line);padding-top:12px"><span class="mute" style="font-size:13px" id="who"></span><button type="button" id="logout" class="danger">이 기기 로그아웃</button></div>
   <div class="dfoot"><button type="button" data-close>취소</button><button class="pri">저장</button></div>
 </form></dialog>
@@ -371,6 +397,14 @@ dialog::backdrop{background:rgba(20,15,12,.55)}
 <dialog id="txtD"><div class="dl"><h3>아래 내용을 복사하세요</h3><p class="mute" style="font-size:14px;margin:0 0 8px">자동 복사가 막혀 있어요. 길게 눌러 전체 선택 후 복사하세요.</p>
   <textarea id="txt" readonly style="width:100%;height:240px;font:13px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);color:var(--ink)"></textarea>
   <div class="dfoot"><button class="dark" data-close>닫기</button></div></div></dialog>
+<dialog id="voidD"><form class="dl" id="voidF" novalidate><h3>이미 주방에 보낸 메뉴예요</h3><p class="mute" id="voidM" style="margin:4px 0 0;white-space:pre-line"></p>
+  <span class="lb">취소 이유</span><div class="reasons" id="reasons"></div>
+  <div id="voidPinW"><label for="voidPin">관리자 PIN</label><input id="voidPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></div>
+  <div class="dfoot"><button type="button" data-close>돌아가기</button><button class="pri">주문 취소하기</button></div></form></dialog>
+<dialog id="pinD"><form class="dl" id="pinF" novalidate><h3 id="pinT"></h3><p class="mute" id="pinM" style="margin:4px 0 0;white-space:pre-line"></p>
+  <label for="pinIn" id="pinL">관리자 PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+  <div class="dfoot"><button type="button" data-close>취소</button><button class="pri" id="pinOk">확인</button></div></form></dialog>
+<div id="cele" hidden></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -430,6 +464,15 @@ function applyTheme(t){t=t||THEME;const c=HEX.test(t.c||'')?t.c:'#c8321f';
   if(t.mode==='light'||t.mode==='dark')root.setAttribute('data-theme',t.mode);else root.removeAttribute('data-theme');}
 applyTheme();
 
+/* ---------- 캐릭터 (직접 그린 원본 캐릭터 '밥톨이') ---------- */
+const maSVG=sz=>`<svg width="${sz}" height="${sz}" viewBox="0 0 120 120" aria-hidden="true" style="display:block"><g fill="none" stroke="#c9c2b8" stroke-width="4" stroke-linecap="round" opacity=".85"><path d="M50 24c-6-6 6-10 0-17"/><path d="M70 24c-6-6 6-10 0-17"/></g><g fill="#fff" stroke="#e3dacd" stroke-width="2"><circle cx="38" cy="55" r="17"/><circle cx="82" cy="55" r="17"/><circle cx="60" cy="45" r="21"/></g><ellipse cx="52" cy="40" rx="3" ry="5" fill="#f1ebe1" transform="rotate(-25 52 40)"/><path d="M12 59h96c0 28-21 48-48 48S12 87 12 59z" fill="var(--red)"/><path d="M12 59h96c0 4-.5 7-1.4 10H13.4C12.5 66 12 63 12 59z" fill="#fff" opacity=".25"/><rect x="43" y="104" width="34" height="9" rx="4.5" fill="var(--red)"/><rect x="43" y="104" width="34" height="9" rx="4.5" fill="#000" opacity=".2"/><ellipse cx="45" cy="81" rx="5.5" ry="6.5" fill="#2b1d16"/><ellipse cx="75" cy="81" rx="5.5" ry="6.5" fill="#2b1d16"/><circle cx="47" cy="78.5" r="2" fill="#fff"/><circle cx="77" cy="78.5" r="2" fill="#fff"/><path d="M53 90q7 6.5 14 0" stroke="#2b1d16" stroke-width="3.2" fill="none" stroke-linecap="round"/><ellipse cx="33" cy="89" rx="6.5" ry="3.8" fill="#ff9aa2" opacity=".9"/><ellipse cx="87" cy="89" rx="6.5" ry="3.8" fill="#ff9aa2" opacity=".9"/></svg>`;
+const MA_OK=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/;
+let CFG_MA={mode:'default',img:''};
+function maHTML(sz){const m=CFG_MA.mode;if(m==='off')return '';if(m==='custom'&&MA_OK.test(CFG_MA.img))return `<img src="${CFG_MA.img}" width="${sz}" height="${sz}" alt="" style="object-fit:contain;display:block">`;return maSVG(sz)}
+$('#bootMa').innerHTML=maSVG(84);
+let celeT=0;
+function cele(title,sub){const h=maHTML(110);$('#cele').innerHTML=`<div class="in">${h?`<div>${h}</div>`:''}<b>${esc(title)}</b><span class="mute">${esc(sub||'')}</span></div>`;$('#cele').hidden=false;clearTimeout(celeT);celeT=setTimeout(()=>$('#cele').hidden=true,1700)}
+
 /* ---------- 시작: 설정 확인과 로그인 ---------- */
 const boot=(title,msg,form)=>{$('#boot').hidden=false;$('#bootTitle').textContent=title;$('#bootMsg').innerHTML=msg;$('#loginF').hidden=!form;$('#bootErr').textContent=''};
 if(!firebaseConfig||!firebaseConfig.apiKey){
@@ -461,7 +504,7 @@ let CFG={...DEFCFG},MENUS=[],TABLES={},TICKETS=[],SALES={},salesSubs={},loaded={
 const onErr=e=>{console.error(e);toast(errMsg(e),1)};
 function start(){
   unsubs.forEach(f=>f());unsubs=[];salesSubs={};
-  unsubs.push(onSnapshot(doc(db,'config','shop'),s=>{CFG={...DEFCFG,...(s.data()||{})};render()},onErr));
+  unsubs.push(onSnapshot(doc(db,'config','shop'),s=>{CFG={...DEFCFG,...(s.data()||{})};CFG_MA={mode:CFG.mascot||'default',img:CFG.mascotImg||''};render()},onErr));
   unsubs.push(onSnapshot(collection(db,'menus'),s=>{MENUS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));loaded.m=1;render()},onErr));
   unsubs.push(onSnapshot(collection(db,'tables'),s=>{TABLES={};s.docs.forEach(d=>TABLES[d.id]=d.data());loaded.t=1;onTables()},onErr));
   let first=true;
@@ -509,7 +552,7 @@ function go(v){if(v==='order'&&!draft)v='tables';view=v;if(v!=='order')LS.set('p
   $('#main').scrollTop=0;render()}
 $$('nav button').forEach(b=>b.onclick=()=>leave(()=>{mv.on=false;mv.src=null;go(b.dataset.v)}));
 function render(){
-  $('#shopName').textContent=CFG.shop;document.title=CFG.shop+' POS';
+  $('#shopName').textContent=CFG.shop;document.title=CFG.shop+' POS';$('#hdrMa').innerHTML=maHTML(34);
   $('#hdrTot').textContent=won((SALES[today()]||[]).filter(s=>!s.cx).reduce((a,s)=>a+s.total,0));
   $('#tkCnt').hidden=!TICKETS.length;$('#tkCnt').textContent=TICKETS.length;
   ({tables:rTables,order:rOrder,kitchen:rKitchen,sales:rSales,menu:rMenu})[view]();
@@ -544,7 +587,7 @@ function tableClick(n){
     await runTransaction(db,async tx=>{const A=await tx.get(tref(a)),B=await tx.get(tref(n));if(!A.exists())throw 'GONE';
       const x=A.data(),y=B.exists()?B.data():null,items=clone(y?.items||[]);
       (x.items||[]).forEach(i=>{const m=items.find(j=>key(j)===key(i));m?m.qty+=i.qty:items.push({...i})});
-      tx.set(tref(n),{items,opened:Math.min(y?.opened||Infinity,x.opened||Date.now()),paid:[...(y?.paid||[]),...(x.paid||[])],disc:y?.disc||x.disc||null});
+      tx.set(tref(n),{items,opened:Math.min(y?.opened||Infinity,x.opened||Date.now()),paid:[...(y?.paid||[]),...(x.paid||[])],disc:y?.disc||x.disc||null,voids:[...(y?.voids||[]),...(x.voids||[])]});
       tx.delete(tref(a))});
     mv.on=false;mv.src=null;rTables();toast(`${a}번 → ${n}번 ${merge?'합치기':'이동'} 완료`)});
   if(merge)ask(`${a}번을 ${n}번에 합칠까요?`,`두 테이블의 주문이 ${n}번 하나로 합쳐집니다.`,[{t:'합치기',cls:'pri',fn:doIt}]);else doIt();
@@ -560,7 +603,7 @@ function onTables(){
 
 /* ---------- 주문 ---------- */
 let cat='전체';
-function openOrder(t){const items=t==='T'?[]:clone(TABLES[t]?.items||[]);draft={target:t,items,base:JSON.stringify(items),remote:false,paid:[]};go('order')}
+function openOrder(t){const items=t==='T'?[]:clone(TABLES[t]?.items||[]);draft={target:t,items,base:JSON.stringify(items),remote:false,paid:[],voids:[]};go('order')}
 function baseMap(){const m={};JSON.parse(draft.base).forEach(i=>m[key(i)]=(m[key(i)]||0)+i.qty);return m}
 function changes(){const bm=baseMap(),nm={},src={};
   draft.items.forEach(i=>{nm[key(i)]=(nm[key(i)]||0)+i.qty;src[key(i)]=i});JSON.parse(draft.base).forEach(i=>src[key(i)]=src[key(i)]||i);
@@ -578,9 +621,11 @@ function rOrder(){
   $('#slipTime').textContent=isT?'바로 결제':T?`첫 주문 ${hm(T.opened)}`:'새 주문';
   $('#dirty').hidden=!dirty();$('#remoteNote').hidden=!draft.remote;
   $('#lines').innerHTML=draft.items.length?draft.items.map((i,k)=>{const nw=isT?0:i.qty-(bm[key(i)]||0);return `<div class="ln ${i.svc?'isv':''}"><div class="r1"><span class="nm">${esc(i.name)}<small class="num">${won(i.price)}</small></span>${nw>0?`<span class="new">+${nw} 미전송</span>`:nw<0?`<span class="new">${nw} 미전송</span>`:''}</div><div class="r2"><button class="q" data-k="${k}" data-d="-1" aria-label="빼기">−</button><span class="qn">${i.qty}</span><button class="q" data-k="${k}" data-d="1" aria-label="더하기">+</button><button class="sv" data-s="${k}" aria-pressed="${i.svc}">서비스</button><button data-r="${k}" aria-label="삭제">×</button><span class="amt num">${i.svc?'0원':won(line(i))}</span></div></div>`}).join(''):'<p class="empty">메뉴를 눌러 주문을 담으세요</p>';
-  $$('.ln .q').forEach(b=>b.onclick=()=>{const i=draft.items[+b.dataset.k];i.qty+=+b.dataset.d;if(i.qty<=0)draft.items.splice(+b.dataset.k,1);rOrder()});
-  $$('.ln .sv').forEach(b=>b.onclick=()=>{const i=draft.items[+b.dataset.s];i.svc=!i.svc;const o=draft.items.find(x=>x!==i&&key(x)===key(i));if(o){o.qty+=i.qty;draft.items.splice(draft.items.indexOf(i),1)}rOrder()});
-  $$('.ln [data-r]').forEach(b=>b.onclick=()=>{draft.items.splice(+b.dataset.r,1);rOrder()});
+  $$('.ln .q').forEach(b=>b.onclick=()=>{const i=draft.items[+b.dataset.k];setQty(i,i.qty+(+b.dataset.d))});
+  $$('.ln .sv').forEach(b=>b.onclick=()=>{const i=draft.items[+b.dataset.s];
+    const doIt=()=>{i.svc=!i.svc;const o=draft.items.find(x=>x!==i&&key(x)===key(i));if(o){o.qty+=i.qty;draft.items.splice(draft.items.indexOf(i),1)}rOrder()};
+    if(!i.svc&&draft.target!=='T'&&(baseMap()[key(i)]||0)>0)needPin('서비스로 바꿀까요?',`이미 주방에 보낸 ${i.name}을(를) 0원으로 바꿔요.`,doIt);else doIt()});
+  $$('.ln [data-r]').forEach(b=>b.onclick=()=>setQty(draft.items[+b.dataset.r],0));
   const it=draft.items,sv=svcOf(it),pd=isT?paidOf(draft.paid):paidOf(T?.paid);
   $('#sum').innerHTML=`<span>수량</span><span class="num">${qtyOf(it)}개</span>${sv?`<span class="svc">서비스</span><span class="num svc">−${won(sv)}</span>`:''}${pd?`<span class="svc">이미 결제</span><span class="num svc">${won(pd)}</span>`:''}<span class="tot">합계</span><span class="tot num">${won(subOf(it))}</span>`;
   $('#send').hidden=isT;$('#send').disabled=!dirty();
@@ -592,7 +637,30 @@ function add(id){const m=menu(id);if(!m)return;if(m.out)return toast(`${m.name}�
   const i=draft.items.find(x=>x.mid===id&&!x.svc);i?i.qty++:draft.items.push({mid:id,name:m.name,price:m.price,qty:1,svc:false});rOrder()}
 $('#slipJump').onclick=()=>$('#slip').scrollIntoView({behavior:'smooth'});
 $('#back').onclick=()=>leave(()=>go('tables'));
-$('#clear').onclick=()=>ask('전표를 비울까요?','담긴 메뉴가 모두 지워집니다. 주방 전송 전까지는 테이블에 반영되지 않아요.',[{t:'비우기',cls:'pri',fn:()=>{draft.items=[];rOrder()}}]);
+/* 주방에 보낸 메뉴를 줄이거나 지울 때: 이유 + (PIN) 확인 후 기록 */
+const curQ=k=>draft.items.filter(x=>key(x)===k).reduce((a,x)=>a+x.qty,0);
+function setQty(i,q){q=Math.max(0,q);const k=key(i),sent=draft.target==='T'?0:(baseMap()[k]||0),after=curQ(k)-i.qty+q;
+  const apply=()=>{if(q<=0)draft.items.splice(draft.items.indexOf(i),1);else i.qty=q;rOrder()};
+  if(after<sent){const n=Math.min(sent,curQ(k))-after;if(n>0)return voidAsk([{name:i.name,n}],apply)}
+  apply()}
+const REASONS=['손님 요청','잘못 입력','품절','음식 문제','기타'];let voidCb=null,voidList=[],voidReason='';
+function voidAsk(list,fn){voidList=list;voidCb=fn;voidReason='';
+  $('#voidM').textContent=list.map(x=>`${x.name} ${x.n}개`).join(', ')+'를 취소할까요?\n취소 기록은 매출 화면에 남아요.';
+  $('#reasons').innerHTML=REASONS.map(r=>`<button type="button" class="chip" data-rs="${r}" aria-pressed="false">${r}</button>`).join('');
+  $$('#reasons button').forEach(b=>b.onclick=()=>{voidReason=b.dataset.rs;$$('#reasons button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('#voidPinW').hidden=!CFG.pin;$('#voidPin').value='';$('#voidD').showModal()}
+$('#voidF').onsubmit=e=>{e.preventDefault();
+  if(!voidReason)return toast('취소 이유를 골라 주세요',1);
+  if(CFG.pin&&$('#voidPin').value!==CFG.pin){$('#voidPin').value='';return toast('PIN이 맞지 않아요',1)}
+  draft.voids.push(...voidList.map(x=>({name:x.name,n:x.n,reason:voidReason,ts:Date.now()})));$('#voidD').close();voidCb&&voidCb()};
+let pinCb=null,pinCheck=null;
+function pinPrompt(title,msg,label,check,fn){$('#pinT').textContent=title;$('#pinM').textContent=msg;$('#pinL').textContent=label;$('#pinIn').value='';pinCheck=check;pinCb=fn;$('#pinD').showModal();$('#pinIn').focus()}
+$('#pinF').onsubmit=e=>{e.preventDefault();const v=$('#pinIn').value.trim(),r=pinCheck(v);if(r!==true){$('#pinIn').value='';return toast(r||'PIN이 맞지 않아요',1)}$('#pinD').close();pinCb(v)};
+function needPin(title,msg,fn){if(!CFG.pin)return ask(title,msg,[{t:'확인',cls:'pri',fn}]);pinPrompt(title,msg,'관리자 PIN',v=>v===CFG.pin,()=>fn())}
+$('#clear').onclick=()=>{
+  const bm=draft.target==='T'?{}:baseMap(),sent=Object.keys(bm).filter(k=>bm[k]>0&&curQ(k)>0).map(k=>({name:draft.items.find(x=>key(x)===k).name,n:Math.min(bm[k],curQ(k))}));
+  if(sent.length)return voidAsk(sent,()=>{draft.items=[];rOrder()});
+  ask('전표를 비울까요?','담긴 메뉴가 모두 지워집니다. 주방 전송 전까지는 테이블에 반영되지 않아요.',[{t:'비우기',cls:'pri',fn:()=>{draft.items=[];rOrder()}}])};
 async function send(){
   const t=draft.target,ch=changes();if(!ch.length)return true;
   const res=await runTransaction(db,async tx=>{const s=await tx.get(tref(t)),cur=s.exists()?s.data():{items:[],paid:[]};
@@ -600,10 +668,10 @@ async function send(){
     ch.forEach(c=>{const i=items.find(x=>key(x)===c.k);if(i)i.qty+=c.d;else if(c.d>0)items.push({mid:c.i.mid,name:c.i.name,price:c.i.price,qty:c.d,svc:!!c.i.svc})});
     const out=items.filter(i=>i.qty>0);
     if(!out.length&&!(cur.paid||[]).length)tx.delete(tref(t));
-    else tx.set(tref(t),{items:out,opened:cur.opened||Date.now(),paid:cur.paid||[],disc:cur.disc||null});
-    tx.set(doc(collection(db,'tickets')),{ts:Date.now(),label:label(t),lines:ch.map(c=>({name:c.i.name,svc:!!c.i.svc,d:c.d})),done:false});
+    else tx.set(tref(t),{items:out,opened:cur.opened||Date.now(),paid:cur.paid||[],disc:cur.disc||null,voids:[...(cur.voids||[]),...draft.voids.map(v=>({...v,label:label(t)}))]});
+    tx.set(doc(collection(db,'tickets')),{ts:Date.now(),label:label(t),lines:ch.map(c=>({name:c.i.name,svc:!!c.i.svc,d:c.d,reason:c.d<0?(draft.voids.filter(v=>v.name===c.i.name).pop()?.reason||''):''})),done:false});
     return out});
-  draft.items=clone(res);draft.base=JSON.stringify(res);draft.remote=false;
+  draft.items=clone(res);draft.base=JSON.stringify(res);draft.remote=false;draft.voids=[];
   if(res.length)TABLES[t]={paid:[],disc:null,opened:Date.now(),...TABLES[t],items:clone(res)};else if(!(TABLES[t]?.paid||[]).length)delete TABLES[t];
   toast('주방에 전송했어요 · '+ch.map(c=>`${c.i.name} ${c.d>0?'+':''}${c.d}`).join(', '));
   return true;
@@ -665,7 +733,7 @@ $('#payF').onsubmit=e=>{e.preventDefault();guard(async()=>{
   const recv=pay.m==='현금'?(+$('#recv').value||amt):0;
   const part={m:pay.m,amt,ts:Date.now(),appr:$('#appr').value.trim().slice(0,20)};
   if(pay.m==='현금'){part.recv=recv;part.chg=recv-amt}
-  const mkSale=(lab,items,d,paid)=>{const sub=subOf(items),disc=discOf(sub,d);return{ts:Date.now(),day:today(),label:lab,items,sub,disc,svc:svcOf(items),total:sub-disc,pays:paid,cx:false}};
+  const mkSale=(lab,items,d,paid,voids)=>{const sub=subOf(items),disc=discOf(sub,d);return{ts:Date.now(),day:today(),label:lab,items,sub,disc,svc:svcOf(items),total:sub-disc,pays:paid,voids:voids||[],cx:false}};
   let done=false,lab='';
   if(c.t==='T'){
     const paid=[...draft.paid,part];if(!draft.paid.length)draft.disc=c.d;
@@ -679,13 +747,15 @@ $('#payF').onsubmit=e=>{e.preventDefault();guard(async()=>{
     else draft.paid=paid;
   }else{
     await runTransaction(db,async tx=>{const s=await tx.get(tref(c.t));if(!s.exists())throw 'GONE';
-      const T=s.data();if(JSON.stringify(T.items||[])!==payShown)throw 'CHANGED';
-      const paid=[...(T.paid||[]),part],d=(T.paid||[]).length?T.disc:c.d,sub=subOf(T.items),total=sub-discOf(sub,d);
-      if(paidOf(paid)>=total){lab=label(c.t);tx.set(doc(collection(db,'sales')),mkSale(lab,T.items,d,paid));tx.delete(tref(c.t));done=true}
+      const T=s.data(),d=(T.paid||[]).length?T.disc:c.d,sub=subOf(T.items||[]),total=sub-discOf(sub,d);
+      /* 금액이 실제로 달라졌을 때만 멈춤 (조리 완료·화면 갱신 등은 상관없음) */
+      if(total-paidOf(T.paid)!==c.remain)throw 'CHANGED';
+      const paid=[...(T.paid||[]),part];
+      if(paidOf(paid)>=total){lab=label(c.t);tx.set(doc(collection(db,'sales')),mkSale(lab,T.items,d,paid,T.voids));tx.delete(tref(c.t));done=true}
       else tx.update(tref(c.t),{paid,disc:d})});
   }
   $('#recv').value='';$('#appr').value='';pay.manual=false;
-  if(done){$('#payD').close();draft=null;toast(`${lab} 결제 완료`);go('tables')}
+  if(done){$('#payD').close();draft=null;cele('결제 완료!',`${lab} · ${won(c.total)}`);go('tables')}
   else{toast(`${won(amt)} 기록했어요. 다음 분 결제를 이어서 하세요.`);rPay()}
 })};
 
@@ -697,8 +767,8 @@ function rKitchen(){
   const now=Date.now();
   $('#beepBtn').textContent=beepOn?'알림음 끄기':'알림음 켜기';$('#beepBtn').classList.toggle('dark',beepOn);
   $('#tkKpi').textContent=`대기 ${TICKETS.length}건`;
-  $('#tkgrid').innerHTML=TICKETS.length?TICKETS.map(k=>{const m=Math.floor((now-k.ts)/60000);return `<div class="tk ${m>=15?'old':''}"><div class="h"><b>${esc(k.label)}</b><span>${hm(k.ts)} · ${m}분 전</span></div>${(k.lines||[]).map(l=>`<div class="l ${l.d<0?'minus':''}"><span class="d">${l.d>0?'+':'−'}${Math.abs(l.d)}</span><span>${esc(l.name)}${l.svc?' <span class="svc">서비스</span>':''}${l.d<0?' (취소)':''}</span></div>`).join('')}<button class="pri" data-done="${esc(k.id)}">조리 완료</button></div>`}).join(''):'<p class="empty" style="grid-column:1/-1">대기 중인 주문이 없어요. 홀에서 [주방 전송]을 누르면 여기에 바로 떠요.</p>';
-  $$('[data-done]').forEach(b=>b.onclick=()=>guard(()=>updateDoc(doc(db,'tickets',b.dataset.done),{done:true,doneAt:Date.now()})));
+  $('#tkgrid').innerHTML=TICKETS.length?TICKETS.map(k=>{const m=Math.floor((now-k.ts)/60000);return `<div class="tk ${m>=15?'old':''}"><div class="h"><b>${esc(k.label)}</b><span>${hm(k.ts)} · ${m}분 전</span></div>${(k.lines||[]).map(l=>`<div class="l ${l.d<0?'minus':''}"><span class="d">${l.d>0?'+':'−'}${Math.abs(l.d)}</span><span>${esc(l.name)}${l.svc?' <span class="svc">서비스</span>':''}${l.d<0?' (취소'+(l.reason?': '+esc(l.reason):'')+')':''}</span></div>`).join('')}<button class="pri" data-done="${esc(k.id)}">조리 완료</button></div>`}).join(''):`<div class="empty" style="grid-column:1/-1;display:grid;justify-items:center;gap:8px">${maHTML(96)}대기 중인 주문이 없어요. 홀에서 [주방 전송]을 누르면 여기에 바로 떠요.</div>`;
+  $$('[data-done]').forEach(b=>b.onclick=()=>{b.disabled=true;updateDoc(doc(db,'tickets',b.dataset.done),{done:true,doneAt:Date.now()}).catch(e=>{b.disabled=false;onErr(e)})});
 }
 
 /* ---------- 매출 ---------- */
@@ -720,14 +790,16 @@ function rSales(){
   $('#recon').innerHTML=`<b>마감 대조</b> · 카드단말기 일 마감 집계와 비교하세요: 카드 <b class="num">${cnt('카드')}건 ${won(by('카드'))}</b>, 간편결제 <b class="num">${cnt('간편결제')}건 ${won(by('간편결제'))}</b>. 현금 서랍에는 <b class="num">${won(by('현금'))}</b>이 늘어 있어야 해요.`;
   const c={};ok.forEach(s=>s.items.forEach(i=>{c[i.name]=(c[i.name]||0)+i.qty}));
   const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=top[0]?.[1]||1;
-  $('#top').innerHTML=top.length?top.map(([n,q])=>`<div class="hb"><span>${esc(n)}</span><i style="width:${q/mx*100}%"></i><span class="num">${q}개</span></div>`).join(''):'<p class="empty">이 날 판매 내역이 없어요</p>';
+  const vs=all.flatMap(s=>s.voids||[]).sort((a,b)=>b.ts-a.ts);
+  $('#top').innerHTML=(top.length?top.map(([n,q])=>`<div class="hb"><span>${esc(n)}</span><i style="width:${q/mx*100}%"></i><span class="num">${q}개</span></div>`).join(''):'<p class="empty">이 날 판매 내역이 없어요</p>')
+    +`<div class="vlist"><b>주방에 보낸 뒤 취소된 메뉴 ${vs.reduce((a,v)=>a+v.n,0)}개</b>${vs.map(v=>`<div><span class="num">${hm(v.ts)}</span><span>${esc(v.label||'')} ${esc(v.name)} ×${v.n}</span><span>${esc(v.reason)}</span></div>`).join('')||'<span class="mute">없음</span>'}</div>`;
   $('#tx').innerHTML=all.length?all.slice().reverse().map(s=>{const its=s.items.length>1?`${s.items[0].name} 외 ${s.items.length-1}`:s.items[0]?.name||'-';
     return `<tr class="${s.cx?'cx':''}"><td class="num" style="text-align:left">${hm(s.ts)}</td><td><b>${esc(s.label)}</b></td><td>${esc(its)}</td><td><span class="tag ${s.cx?'x':''}">${s.cx?'취소됨':esc(payTxt(s))}</span></td><td class="num amt"><b>${won(s.total)}</b></td><td style="white-space:nowrap"><button data-rc="${esc(s.id)}">내역</button> ${s.cx?'':`<button class="danger" data-x="${esc(s.id)}">취소</button>`}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">이 날짜의 결제 내역이 없어요</td></tr>';
   $$('[data-rc]').forEach(b=>b.onclick=()=>receipt(all.find(x=>x.id===b.dataset.rc)));
   $$('[data-x]').forEach(b=>b.onclick=()=>{const s=all.find(x=>x.id===b.dataset.x);
     const term=(s.pays||[]).filter(p=>p.m!=='현금');
-    ask('결제를 취소할까요?',`${hm(s.ts)} ${s.label} ${won(s.total)}\n매출에서 빠지고 내역에는 '취소됨'으로 남아요.`+(term.length?`\n\n카드단말기에서도 승인 취소를 꼭 해 주세요: `+term.map(p=>`${p.m} ${won(p.amt)}${p.appr?' (승인 '+p.appr+')':''}`).join(', '):''),
-      [{t:'결제 취소',cls:'pri',fn:()=>guard(async()=>{await updateDoc(doc(db,'sales',s.id),{cx:true,cxAt:Date.now()});toast('결제를 취소했어요')})}])});
+    needPin('결제를 취소할까요?',`${hm(s.ts)} ${s.label} ${won(s.total)}\n매출에서 빠지고 내역에는 '취소됨'으로 남아요.`+(term.length?`\n\n카드단말기에서도 승인 취소를 꼭 해 주세요: `+term.map(p=>`${p.m} ${won(p.amt)}${p.appr?' (승인 '+p.appr+')':''}`).join(', '):''),
+      ()=>{updateDoc(doc(db,'sales',s.id),{cx:true,cxAt:Date.now()}).catch(onErr);toast('결제를 취소했어요')})});
 }
 $('#csv').onclick=()=>{const all=daySales();if(!all.length)return toast('복사할 내역이 없어요',1);
   const rows=[['결제시각','구분','주문내역','결제수단','승인번호','주문합계','할인','서비스','결제금액','상태'],...all.map(s=>[full(s.ts),s.label,s.items.map(i=>`${i.name}${i.svc?'(서비스)':''} x${i.qty}`).join(' / '),s.pays.map(p=>`${p.m} ${p.amt}`).join(' / '),s.pays.map(p=>p.appr).filter(Boolean).join(' / '),s.sub,s.disc,s.svc||0,s.total,s.cx?'취소':'완료'])];
@@ -740,15 +812,18 @@ function receipt(s){rcSale=s;
   <div class="sec">${s.items.map(i=>`<div class="it"><span>${esc(i.name)}${i.svc?' <span class="svc">서비스</span>':''}</span><span>${i.qty}</span><span>${i.svc?'0':(i.price*i.qty).toLocaleString('ko-KR')}</span></div>`).join('')}</div>
   <div class="sec"><div class="rw"><span>주문 합계</span><span>${won(s.sub)}</span></div>${s.disc?`<div class="rw danger"><span>할인</span><span>−${won(s.disc)}</span></div>`:''}</div>
   <div class="rw grand"><span>합계</span><span>${won(s.total)}</span></div>
+  ${(s.voids||[]).length?`<div class="sec mute" style="font-size:13px">${s.voids.map(v=>`<div class="rw"><span>취소: ${esc(v.name)} ×${v.n}</span><span>${esc(v.reason)}</span></div>`).join('')}</div>`:''}
   <div class="sec">${s.pays.map(p=>`<div class="rw"><span>${esc(p.m)}${p.appr?' · 승인 '+esc(p.appr):''} <span class="mute">${hm(p.ts)}</span></span><span>${won(p.amt)}</span></div>${p.m==='현금'&&p.recv?`<div class="rw mute" style="font-size:13px"><span>받은 돈 ${won(p.recv)}</span><span>거스름 ${won(p.chg)}</span></div>`:''}`).join('')}</div>`;
   $('#rcD').showModal()}
 $('#rcCopy').onclick=()=>{const s=rcSale;copy([`[${CFG.shop}] ${s.label}${s.cx?' (결제 취소)':''}`,full(s.ts),'-'.repeat(28),...s.items.map(i=>`${i.name}${i.svc?'(서비스)':''} x${i.qty}  ${i.svc?0:(i.price*i.qty).toLocaleString('ko-KR')}`),'-'.repeat(28),`주문 합계 ${won(s.sub)}`,...(s.disc?[`할인 -${won(s.disc)}`]:[]),`합계 ${won(s.total)}`,...s.pays.map(p=>`${p.m} ${won(p.amt)}${p.appr?' 승인 '+p.appr:''}`)].join('\n'),'복사했어요')};
 
 /* ---------- 메뉴 관리 ---------- */
-let mcat='전체',editId=null;
+let mcat='전체',editId=null,ro=false,dragging=false;
 const SAMPLE=[['김치찌개',9000,0],['차돌 된장찌개',9500,0],['제육볶음',11000,0],['불고기 정식',13000,0],['돌솥비빔밥',11000,0],['공깃밥',1000,0],['물냉면',9500,1],['비빔냉면',9500,1],['잔치국수',7000,1],['해물파전',15000,2],['계란말이',8000,2],['두부김치',13000,2],['계란찜',5000,2],['콜라',2000,3],['사이다',2000,3],['소주',5000,3],['맥주',5000,3],['막걸리',4000,3]];
 const saveCfg=p=>setDoc(doc(db,'config','shop'),p,{merge:true});
 function rMenu(){
+  if(dragging)return;
+  $('#roBtn').textContent=ro?'순서 완료':'순서 바꾸기';$('#roBtn').classList.toggle('dark',ro);$('#roHint').hidden=!ro;
   if(!loaded.m){$('#mlist').innerHTML='<p class="empty">불러오는 중…</p>';return}
   const cats=CFG.cats||[];if(mcat!=='전체'&&!cats.includes(mcat))mcat='전체';
   $('#mcats').innerHTML=['전체',...cats].map(c=>`<button class="chip" aria-pressed="${c===mcat}" data-c="${esc(c)}">${esc(c)} <span class="mute">${c==='전체'?MENUS.length:MENUS.filter(m=>m.cat===c).length}</span></button>`).join('');
@@ -756,17 +831,44 @@ function rMenu(){
   if(!MENUS.length){$('#mlist').innerHTML='<div class="empty" style="grid-column:1/-1">아직 메뉴가 없어요. [+ 새 메뉴]로 하나씩 넣거나, 한식 예시 메뉴 18개를 넣고 고쳐 쓰세요.<br><br><button class="pri" id="seed">예시 메뉴 넣기</button></div>';
     $('#seed').onclick=()=>guard(async()=>{const b=writeBatch(db);SAMPLE.forEach(([name,price,c],i)=>b.set(doc(db,'menus',uid()+i),{name,price,cat:CATS[c],out:false,ord:i}));b.set(doc(db,'config','shop'),{cats:CATS},{merge:true});await b.commit();toast('예시 메뉴를 넣었어요')});return}
   const list=MENUS.filter(m=>mcat==='전체'||m.cat===mcat);
+  if(ro){
+    $('#mlist').innerHTML=list.length?list.map((m,i)=>`<div class="mc ro" data-id="${esc(m.id)}"><span class="grip">☰</span><span class="nm"><b>${esc(m.name)}</b><span class="mute" style="font-size:13px">${esc(m.cat)} · ${won(m.price)}</span></span><span class="ud"><button data-up="${i}" aria-label="앞으로" ${i?'':'disabled'}>▲</button><button data-dn="${i}" aria-label="뒤로" ${i<list.length-1?'':'disabled'}>▼</button></span></div>`).join(''):'<p class="empty" style="grid-column:1/-1">이 분류에 메뉴가 없어요.</p>';
+    const ids=list.map(m=>m.id),mv=(i,j)=>{const a=[...ids];[a[i],a[j]]=[a[j],a[i]];saveOrder(a)};
+    $$('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));
+    $$('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,+b.dataset.dn+1));
+    $$('.mc.ro').forEach(enableDrag);return}
   $('#mlist').innerHTML=list.length?list.map(m=>`<div class="mc ${m.out?'out':''}"><span class="ct">${esc(m.cat)}</span><b>${esc(m.name)}</b><span class="pr num">${won(m.price)}</span><div class="bt"><button data-o="${esc(m.id)}" aria-pressed="${!!m.out}">${m.out?'품절 해제':'품절'}</button><button data-ed="${esc(m.id)}">수정</button><button class="danger" data-dl="${esc(m.id)}">삭제</button></div></div>`).join(''):'<p class="empty" style="grid-column:1/-1">이 분류에 메뉴가 없어요.</p>';
-  $$('[data-o]').forEach(b=>b.onclick=()=>guard(async()=>{const m=menu(b.dataset.o);await updateDoc(doc(db,'menus',m.id),{out:!m.out});toast(!m.out?`${m.name} 품절 처리 — 모든 기기에 적용돼요`:`${m.name} 판매 재개`)}));
+  $$('[data-o]').forEach(b=>b.onclick=()=>{const m=menu(b.dataset.o);updateDoc(doc(db,'menus',m.id),{out:!m.out}).catch(onErr);toast(!m.out?`${m.name} 품절 처리 — 모든 기기에 적용돼요`:`${m.name} 판매 재개`)});
   $$('[data-ed]').forEach(b=>b.onclick=()=>menuForm(b.dataset.ed));
   $$('[data-dl]').forEach(b=>b.onclick=()=>{const m=menu(b.dataset.dl);ask(`'${m.name}'을(를) 삭제할까요?`,'메뉴판에서 지워집니다. 지난 매출 기록과 이미 받은 주문은 그대로 남아요.',[{t:'삭제',cls:'pri',fn:()=>guard(()=>deleteDoc(doc(db,'menus',m.id)))}])});
 }
-function menuForm(id){editId=id||null;const m=id&&menu(id);
+function saveOrder(ids){
+  const olds=ids.map(id=>menu(id)?.ord??0).sort((a,b)=>a-b);
+  for(let i=1;i<olds.length;i++)if(olds[i]<=olds[i-1])olds[i]=olds[i-1]+1;
+  const b=writeBatch(db);let n=0;
+  ids.forEach((id,i)=>{const m=menu(id);if(m&&m.ord!==olds[i]){m.ord=olds[i];b.update(doc(db,'menus',id),{ord:olds[i]});n++}});
+  MENUS.sort((a,b)=>(a.ord||0)-(b.ord||0));if(n)b.commit().catch(onErr);rMenu()}
+function enableDrag(card){
+  card.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();
+    const list=$('#mlist'),main=$('#main'),cols=getComputedStyle(list).gridTemplateColumns.split(' ').length;let moved=false;
+    dragging=true;card.classList.add('drag');
+    const move=ev=>{ev.preventDefault();moved=true;
+      const r0=main.getBoundingClientRect();if(ev.clientY<r0.top+60)main.scrollTop-=12;else if(ev.clientY>r0.bottom-60)main.scrollTop+=12;
+      card.style.visibility='hidden';const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.mc.ro');card.style.visibility='';
+      if(!el||el===card||el.parentNode!==list)return;
+      const r=el.getBoundingClientRect(),after=cols>1?ev.clientX>r.left+r.width/2:ev.clientY>r.top+r.height/2;
+      list.insertBefore(card,after?el.nextSibling:el)};
+    const end=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+      card.classList.remove('drag');dragging=false;
+      if(moved)saveOrder([...list.querySelectorAll('.mc.ro')].map(c=>c.dataset.id));else rMenu()};
+    addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',end);addEventListener('pointercancel',end)}}
+$('#roBtn').onclick=()=>{ro=!ro;rMenu()};
+function menuForm(id){editId=id||null;const m=id&&menu(id);$('#fPosW').hidden=!!m;
   $('#menuT').textContent=m?'메뉴 수정':'새 메뉴';$('#fC').innerHTML=(CFG.cats||[]).map(c=>`<option>${esc(c)}</option>`).join('');
   $('#fN').value=m?m.name:'';$('#fP').value=m?m.price:'';$('#fC').value=m?m.cat:(mcat!=='전체'?mcat:CFG.cats[0]);$('#menuD').showModal();$('#fN').focus()}
 $('#addMenu').onclick=()=>{if(!(CFG.cats||[]).length)return toast('먼저 분류를 하나 만들어 주세요',1);menuForm()};
 $('#menuF').onsubmit=e=>{e.preventDefault();const v={name:$('#fN').value.trim(),price:Math.max(0,Math.round(+$('#fP').value||0)),cat:$('#fC').value};if(!v.name)return;
-  guard(async()=>{if(editId)await updateDoc(doc(db,'menus',editId),v);else await setDoc(doc(db,'menus',uid()),{...v,out:false,ord:Date.now()});
+  guard(async()=>{if(editId)await updateDoc(doc(db,'menus',editId),v);else{const ords=MENUS.map(x=>x.ord||0),ord=$('#fPos').value==='front'?Math.min(0,...ords)-1:Math.max(0,...ords)+1;await setDoc(doc(db,'menus',uid()),{...v,out:false,ord})}
     $('#menuD').close();toast(editId?'수정했어요':'메뉴를 추가했어요')})};
 function rCats(){const cats=CFG.cats||[];$('#catList').innerHTML=cats.map((c,i)=>{const n=MENUS.filter(m=>m.cat===c).length;return `<div class="rw" style="margin-top:8px"><input value="${esc(c)}" data-ci="${i}" maxlength="12"><span class="mute num" style="width:3.5em">${n}개</span><button class="danger" data-cd="${i}" ${n?'disabled':''}>삭제</button></div>`}).join('');
   $$('[data-ci]').forEach(el=>el.onchange=()=>{const o=cats[+el.dataset.ci],v=el.value.trim();if(!v||cats.includes(v)){el.value=o;return toast('비어 있거나 겹치는 이름이에요',1)}
@@ -783,7 +885,24 @@ function rSw(){const c=tmp.c.toLowerCase();
 $('#swC').oninput=e=>{if(HEX.test(e.target.value)){tmp.c=e.target.value.toLowerCase();applyTheme(tmp);rSw()}};
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{tmp.mode=b.dataset.md;applyTheme(tmp);rSw()});
 $('#shopD').addEventListener('close',()=>applyTheme());
-$('#shopBtn').onclick=()=>{$('#sN').value=CFG.shop;$('#sT').value=CFG.nT;tmp={c:'#c8321f',mode:'auto',...THEME};if(!HEX.test(tmp.c))tmp.c='#c8321f';$('#swC').value=tmp.c;rSw();$('#shopD').showModal()};
+function rShopExtras(){
+  $('#pinState').textContent=CFG.pin?'사용 중 (●●●●)':'사용 안 함';$('#pinSet').textContent=CFG.pin?'PIN 바꾸기·끄기':'PIN 설정';
+  $$('#maSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ma===CFG_MA.mode));
+  $('#maPrev').innerHTML=maHTML(64)||'<span class="mute" style="font-size:14px">캐릭터 꺼짐</span>';$('#maPick').hidden=CFG_MA.mode!=='custom'}
+$('#pinSet').onclick=()=>{
+  const setNew=()=>pinPrompt('새 관리자 PIN','숫자 4~6자리를 입력하세요. 비워 두고 확인을 누르면 PIN을 끕니다.','새 PIN',v=>v===''||/^\d{4,6}$/.test(v)||'숫자 4~6자리로 입력해 주세요',v=>{saveCfg({pin:v}).catch(onErr);CFG.pin=v;rShopExtras();toast(v?'PIN을 설정했어요':'PIN을 껐어요')});
+  if(CFG.pin)pinPrompt('지금 PIN 확인','바꾸기 전에 지금 쓰는 PIN을 입력하세요.','지금 PIN',v=>v===CFG.pin,setNew);else setNew()};
+$$('#maSeg button').forEach(b=>b.onclick=()=>{const m=b.dataset.ma;if(m==='custom'&&!MA_OK.test(CFG_MA.img)){CFG_MA.mode='custom';rShopExtras();return $('#maFile').click()}
+  CFG_MA.mode=m;saveCfg({mascot:m}).catch(onErr);rShopExtras();render()});
+$('#maPick').onclick=()=>$('#maFile').click();
+$('#maFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)});
+    const S=240,k=Math.min(1,S/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);let url=cv.toDataURL('image/png');if(url.length>300000)url=cv.toDataURL('image/webp',.85);
+    if(!MA_OK.test(url)||url.length>400000)return toast('그림이 너무 커요. 더 작은 그림을 골라 주세요',1);
+    CFG_MA={mode:'custom',img:url};await saveCfg({mascot:'custom',mascotImg:url});rShopExtras();render();toast('캐릭터를 바꿨어요 — 모든 기기에 적용돼요')}
+  catch(err){toast('그림을 읽지 못했어요',1)}};
+$('#shopBtn').onclick=()=>{rShopExtras();$('#sN').value=CFG.shop;$('#sT').value=CFG.nT;tmp={c:'#c8321f',mode:'auto',...THEME};if(!HEX.test(tmp.c))tmp.c='#c8321f';$('#swC').value=tmp.c;rSw();$('#shopD').showModal()};
 $('#shopF').onsubmit=e=>{e.preventDefault();const n=Math.max(1,Math.min(60,Math.round(+$('#sT').value||12)));
   const lost=Object.keys(TABLES).filter(k=>+k>n);if(lost.length)return toast(`${lost.join(', ')}번 테이블이 식사 중이라 줄일 수 없어요`,1);
   THEME={...tmp};LS.set('pos-theme',THEME);
