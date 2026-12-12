@@ -855,8 +855,13 @@ $('#dPrev').onclick=()=>shift(-1);$('#dNext').onclick=()=>shift(1);
 $('#dToday').onclick=()=>{sd.value=today();pmon=today().slice(0,7);pyear=+today().slice(0,4);watchDays();rSales()};sd.onchange=()=>{watchDays();rSales()};
 $$('#smode button').forEach(b=>b.onclick=()=>{sm=b.dataset.sm;LS.set('pos-smode',sm);rSales()});
 const man=v=>v>=100000000?(v/100000000).toFixed(2).replace(/\.?0+$/,'')+'억':v>=10000?Math.round(v/10000).toLocaleString('ko-KR')+'만':Math.round(v).toLocaleString('ko-KR');
-async function agg(from,to){const r=await getAggregateFromServer(query(collection(db,'sales'),where('day','>=',from),where('day','<=',to)),Object.fromEntries(Object.keys(ZERO).map(k=>[k,sum(k)])));
-  const d=r.data(),o={};for(const k of Object.keys(ZERO))o[k]=+d[k]||0;return o}
+/* Firebase는 한 번에 합계를 5개까지만 계산해 줘서 나눠서 요청 */
+async function agg(from,to){const q=query(collection(db,'sales'),where('day','>=',from),where('day','<=',to)),keys=Object.keys(ZERO),o={};
+  const parts=[];for(let i=0;i<keys.length;i+=5)parts.push(keys.slice(i,i+5));
+  const res=await Promise.all(parts.map(ks=>getAggregateFromServer(q,Object.fromEntries(ks.map(k=>[k,sum(k)])))));
+  res.forEach((r,i)=>{const d=r.data();parts[i].forEach(k=>o[k]=+d[k]||0)});return o}
+const loadMsg=e=>{const c=e&&e.code||'';return !navigator.onLine||c==='unavailable'||c.includes('network')?'인터넷 연결이 필요해요.':'불러오지 못했어요 ('+(c||e?.message||e)+')'};
+const ERRWAIT=60000;let pErr={},tErr={};
 const addUp=rows=>rows.reduce((t,r)=>{for(const k of Object.keys(ZERO))t[k]+=r[k];return t},{...ZERO});
 function perRange(){if(sm==='month'){const[y,m]=pmon.split('-').map(Number);return [pmon+'-01',pmon+'-'+pad(new Date(y,m,0).getDate())]}return [pyear+'-01-01',pyear+'-12-31']}
 async function loadPeriod(){
@@ -873,8 +878,10 @@ async function rPeriod(force){
   const key=sm+':'+(sm==='month'?pmon:pyear);
   const[y,m]=pmon.split('-').map(Number);$('#pLabel').textContent=sm==='month'?`${y}년 ${m}월`:`${pyear}년`;
   if(force)delete pCache[key];
+  if(force)delete pErr[key];
+  if(!pCache[key]&&pErr[key]&&Date.now()-pErr[key].at<ERRWAIT){$('#pk').innerHTML=`<p class="empty" style="grid-column:1/-1">${esc(pErr[key].msg)}<br><button id="pRetry" style="margin-top:8px">다시 시도</button></p>`;$('#pRetry').onclick=()=>rPeriod(true);return}
   if(!pCache[key]){if(pLoading===key)return;pLoading=key;$('#pk').innerHTML='<p class="empty" style="grid-column:1/-1">불러오는 중…</p>';$('#pChart').innerHTML='';$('#pRows').innerHTML='';$('#pInfo').innerHTML='';
-    try{pCache[key]=await loadPeriod()}catch(e){console.error(e);pLoading='';$('#pk').innerHTML=`<p class="empty" style="grid-column:1/-1">${esc(errMsg(e))}<br>기간 매출은 인터넷에 연결되어 있어야 볼 수 있어요.</p>`;return}
+    try{pCache[key]=await loadPeriod();delete pErr[key]}catch(e){console.error(e);pLoading='';pErr[key]={at:Date.now(),msg:loadMsg(e)};if(view==='sales')rPeriod();return}
     pLoading='';if(key!==sm+':'+(sm==='month'?pmon:pyear)||view!=='sales')return}
   const {rows,tot}=pCache[key],mx=Math.max(1,...rows.map(r=>r.net)),nowKey=sm==='month'?today():today().slice(0,7);
   $('#pk').innerHTML=kpiHTML(tot);
@@ -989,9 +996,10 @@ function rTax(){
 async function rVat(){
   const y=tyear,key=String(y),t=TX();
   $('#vatT').innerHTML=`부가세 미리 계산 <span class="mute" style="font-size:14px;font-weight:500">${y}년분 · ${y+1}년 1월 신고 · 간이과세자 기준</span>`;
+  if(!taxCache[key]&&tErr[key]&&Date.now()-tErr[key].at<ERRWAIT){$('#vat').innerHTML=`<p class="empty">${esc(tErr[key].msg)}<br><button id="tRetry" style="margin-top:8px">다시 시도</button></p>`;$('#tRetry').onclick=()=>{delete tErr[key];rVat()};return}
   if(!taxCache[key]){if(taxLoading===key)return;taxLoading=key;$('#vat').innerHTML='<p class="empty">계산하는 중…</p>';
-    try{const[a,b]=[y+'-01-01',y+'-12-31'];const[s,e]=await Promise.all([agg(a,b),aggExp(a,b)]);taxCache[key]={s,e}}
-    catch(err){taxLoading='';$('#vat').innerHTML=`<p class="empty">${esc(errMsg(err))}<br>세금 계산은 인터넷에 연결되어 있어야 해요.</p>`;return}
+    try{const[a,b]=[y+'-01-01',y+'-12-31'];const[s,e]=await Promise.all([agg(a,b),aggExp(a,b)]);taxCache[key]={s,e};delete tErr[key]}
+    catch(err){console.error(err);taxLoading='';tErr[key]={at:Date.now(),msg:loadMsg(err)};if(view==='tax'&&tyear===y)rVat();return}
     taxLoading='';if(view!=='tax'||tyear!==y)return}
   const {s,e}=taxCache[key],sales=s.net,base=Math.floor(sales*t.rate/100*0.1),inC=Math.floor(e.ded*0.005),cardBase=s.card+s.easy+s.cashr,cardC=Math.min(Math.floor(cardBase*t.card/100),t.cap);
   const cred=Math.min(base,inC+cardC),due=base-cred,exempt=sales<48000000,cur=y===thisYear();
