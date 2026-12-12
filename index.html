@@ -281,7 +281,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
     <div class="kgrid" id="pk"></div>
     <div class="card" style="margin-bottom:16px"><h3 id="pChartT"></h3><div class="vbars" id="pChart"></div></div>
     <div class="recon" id="pInfo"></div>
-    <div class="card"><h3>상세</h3><div class="scroll"><table class="stack"><thead><tr><th id="pCol">날짜</th><th class="num">건수</th><th class="num">매출</th><th class="num">카드</th><th class="num">현금</th><th class="num">간편결제</th><th class="num">할인·서비스</th></tr></thead><tbody id="pRows"></tbody></table></div>
+    <div class="card"><h3>상세</h3><div class="scroll"><table class="stack"><thead><tr><th id="pCol">날짜</th><th class="num">건수</th><th class="num">매출</th><th class="num">카드</th><th class="num">현금</th><th class="num">간편결제</th><th class="num">계좌이체</th><th class="num">할인·서비스</th></tr></thead><tbody id="pRows"></tbody></table></div>
       <p class="mute" style="font-size:13px;margin:10px 0 0">결제 취소된 건은 빠진 금액이에요. 이 업데이트 전에 결제한 기록이 빠져 보이면 <button id="pFix" style="min-height:34px;font-size:13px">예전 기록 반영</button>을 한 번 눌러 주세요.</p></div>
   </div>
   <div id="dayView">
@@ -404,6 +404,8 @@ dialog::backdrop{background:rgba(20,15,12,.55)}
 .meter i{display:block;height:100%;background:var(--red);border-radius:6px}
 .meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
 nav button.lk{opacity:.75}nav button.lk::after{content:"";display:inline-block;width:10px;height:12px;margin-left:5px;vertical-align:-1px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2 5V3.5a3 3 0 0 1 6 0V5h1v7H1V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+#bdQR canvas,#bdQR img{background:#fff;padding:10px;border-radius:12px}
+.bankline{font-size:22px;font-weight:800;line-height:1.3}.bankline small{display:block;font-size:14px;font-weight:600;color:var(--mute)}
 .reasons{display:flex;flex-wrap:wrap;gap:6px}.reasons button{flex:1 1 auto}
 #hdrMa{background:#fff;border-radius:50%;padding:3px;display:grid;place-items:center}
 #hdrMa:empty{display:none}
@@ -430,7 +432,7 @@ nav button.lk{opacity:.75}nav button.lk::after{content:"";display:inline-block;w
     <div class="rw"><b>남은 금액</b><span class="due num" id="pRemain"></span></div>
   </div>
   <span class="lb">결제 수단</span>
-  <div class="seg" id="pm"><button type="button" class="chip" data-m="카드">카드</button><button type="button" class="chip" data-m="현금">현금</button><button type="button" class="chip" data-m="간편결제">간편결제</button></div>
+  <div class="seg" id="pm"><button type="button" class="chip" data-m="카드">카드</button><button type="button" class="chip" data-m="현금">현금</button><button type="button" class="chip" data-m="간편결제">간편결제</button><button type="button" class="chip" data-m="계좌이체">계좌이체</button></div>
   <span class="lb">나눠 내기</span>
   <div class="seg" id="split"><button type="button" class="chip" data-n="1">한 번에</button><button type="button" class="chip" data-n="2">2명</button><button type="button" class="chip" data-n="3">3명</button><button type="button" class="chip" data-n="4">4명</button><button type="button" class="chip" data-n="5">5명</button></div>
   <div class="box">
@@ -439,10 +441,15 @@ nav button.lk{opacity:.75}nav button.lk::after{content:"";display:inline-block;w
       <ol class="steps"><li>카드단말기에 <b id="termAmt"></b> 입력</li><li>카드를 꽂거나 대고 <b>승인</b>이 뜨면</li><li>아래 [결제 완료]를 누르세요</li></ol>
       <div class="rw" style="margin-top:6px"><span class="mute" style="font-size:14px">승인번호 (선택)</span><input id="appr" maxlength="20" inputmode="numeric" placeholder="영수증의 승인번호" style="width:170px"></div>
     </div>
+    <div id="bankBox" hidden>
+      <div id="bankInfo"></div>
+      <div class="quick"><button type="button" id="bankCopy">계좌번호 복사</button><button type="button" id="bankBig" class="dark">손님에게 크게 보여주기</button></div>
+      <ol class="steps" style="margin-top:8px"><li>손님이 위 계좌로 <b id="bankAmt"></b> 이체</li><li>사장님 휴대폰·통장에서 <b>입금 알림</b> 확인</li><li>아래 [결제 완료]를 누르세요</li></ol>
+    </div>
+    <div class="rw" id="crRow" hidden style="margin-top:6px"><span>현금영수증</span><button type="button" class="chip" id="crBtn" aria-pressed="false" style="min-width:8em">발급 안 함</button></div>
     <div id="cashBox" hidden>
       <div class="rw"><span>받은 돈</span><input type="number" id="recv" min="0" step="any" inputmode="numeric" placeholder="0" style="width:150px;text-align:right"></div>
       <div class="quick"><button type="button" data-c="10000">+1만</button><button type="button" data-c="50000">+5만</button><button type="button" data-c="exact">딱 맞게</button><button type="button" data-c="0">지우기</button></div>
-      <div class="rw" style="margin-top:6px"><span>현금영수증</span><button type="button" class="chip" id="crBtn" aria-pressed="false" style="min-width:8em">발급 안 함</button></div>
       <div class="rw" style="margin-top:6px"><b>거스름돈</b><b class="num" id="chg" style="font-size:20px"></b></div>
     </div>
   </div>
@@ -472,6 +479,10 @@ nav button.lk{opacity:.75}nav button.lk::after{content:"";display:inline-block;w
   <p class="mute" style="font-size:13px;margin:0">가게 이름과 테이블 수는 모든 기기에 함께 적용되고, 색상과 밝기는 이 기기에만 적용돼요.</p>
   <label for="sN">가게 이름</label><input id="sN" required maxlength="25">
   <label for="sT">홀 테이블 수</label><input id="sT" type="number" min="1" max="60" required>
+  <span class="lb">계좌이체 받을 계좌 (모든 기기)</span>
+  <div class="eform"><input id="bkName" placeholder="은행 (예: 농협)" maxlength="15"><input id="bkAcct" placeholder="계좌번호" maxlength="30" inputmode="numeric"><input id="bkHolder" placeholder="예금주" maxlength="20"></div>
+  <input id="bkLink" placeholder="송금 링크 (선택) 예: https://toss.me/아이디" maxlength="200" style="margin-top:8px" inputmode="url">
+  <p class="mute" style="font-size:13px;margin:4px 0 0">송금 링크를 넣으면 결제 화면에 QR 코드가 나와서 손님이 휴대폰 카메라로 찍어 바로 보낼 수 있어요. 토스 아이디(toss.me/아이디)나 카카오페이 송금 링크를 쓰면 돼요. 비워 두면 계좌번호만 크게 보여줘요.</p>
   <span class="lb">손님용 테이블 주문 모드 (이 기기)</span>
   <div class="rw"><select id="gTable" style="width:auto"></select><button type="button" id="gOn" class="pri">이 기기를 손님용으로 바꾸기</button></div>
   <p class="mute" style="font-size:13px;margin:2px 0 0">손님 테이블에 놓는 태블릿용이에요. 그 테이블의 메뉴판·주문하기·직원 호출만 보이고, 다른 테이블·결제·매출은 보이지 않아요. 끌 때는 화면 위 가게 이름을 빠르게 5번 누르고 관리자 PIN을 넣어요.</p>
@@ -501,6 +512,14 @@ nav button.lk{opacity:.75}nav button.lk::after{content:"";display:inline-block;w
 <dialog id="pinD"><form class="dl" id="pinF" novalidate><h3 id="pinT"></h3><p class="mute" id="pinM" style="margin:4px 0 0;white-space:pre-line"></p>
   <label for="pinIn" id="pinL">관리자 PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
   <div class="dfoot"><button type="button" data-close>취소</button><button class="pri" id="pinOk">확인</button></div></form></dialog>
+<dialog id="bankD" style="width:min(720px,96vw)"><div class="dl" style="text-align:center">
+  <p class="mute" style="margin:0;font-size:18px">이 계좌로 보내 주세요</p>
+  <div id="bdBank" style="font-size:30px;font-weight:700;margin-top:6px"></div>
+  <div id="bdAcct" class="num" style="font-size:clamp(32px,6vw,52px);font-weight:800;letter-spacing:.02em;text-align:center;white-space:normal;word-break:break-all;line-height:1.15"></div>
+  <div id="bdHolder" style="font-size:24px;margin-top:4px"></div>
+  <div style="margin-top:14px;font-size:20px">보낼 금액</div><div id="bdAmt" class="num" style="font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--red2);text-align:center"></div>
+  <div id="bdQR" style="display:grid;place-items:center;margin-top:10px"></div><p id="bdQRt" class="mute" style="margin:6px 0 0;font-size:15px"></p>
+  <div class="dfoot" style="justify-content:center"><button class="dark" data-close style="min-width:12em;min-height:54px;font-size:18px">닫기</button></div></div></dialog>
 <div id="cele" hidden></div>
 <div id="toast" role="status"></div>
 
@@ -628,8 +647,8 @@ const subOf=it=>it.reduce((a,i)=>a+line(i),0);
 const svcOf=it=>it.reduce((a,i)=>a+(i.svc?i.price*i.qty:0),0);
 const qtyOf=it=>it.reduce((a,i)=>a+i.qty,0);
 const paidOf=p=>(p||[]).reduce((a,x)=>a+x.amt,0);
-const ZERO={net:0,n:0,card:0,cash:0,easy:0,dsc:0,sv:0,cashr:0};
-const saleAgg=v=>{if(v.cx)return {...ZERO};const by=m=>(v.pays||[]).filter(p=>p.m===m).reduce((a,p)=>a+p.amt,0);return {net:v.total||0,n:1,card:by('카드'),cash:by('현금'),easy:by('간편결제'),dsc:v.disc||0,sv:v.svc||0,cashr:(v.pays||[]).filter(p=>p.m==='현금'&&p.cr).reduce((a,p)=>a+p.amt,0)}};
+const ZERO={net:0,n:0,card:0,cash:0,easy:0,dsc:0,sv:0,cashr:0,bank:0};
+const saleAgg=v=>{if(v.cx)return {...ZERO};const by=m=>(v.pays||[]).filter(p=>p.m===m).reduce((a,p)=>a+p.amt,0);return {net:v.total||0,n:1,card:by('카드'),cash:by('현금'),easy:by('간편결제'),dsc:v.disc||0,sv:v.svc||0,cashr:(v.pays||[]).filter(p=>(p.m==='현금'||p.m==='계좌이체')&&p.cr).reduce((a,p)=>a+p.amt,0),bank:by('계좌이체')}};
 const discOf=(sub,d)=>!d?0:d.t==='pct'?Math.round(sub*Math.min(100,d.v)/100):Math.min(sub,d.v);
 const menu=id=>MENUS.find(m=>m.id===id);
 const label=t=>t==='T'?'포장 주문':t+'번 테이블';
@@ -816,7 +835,10 @@ function rPay(){
   $$('#split button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===pay.n));
   if(!pay.manual){$('#amt').value=pay.n>1?Math.min(c.remain,Math.ceil(c.total/pay.n/100)*100):c.remain}
   const amt=Math.min(c.remain,Math.max(0,+$('#amt').value||0));
-  $('#termBox').hidden=pay.m==='현금';$('#cashBox').hidden=pay.m!=='현금';
+  $('#termBox').hidden=!(pay.m==='카드'||pay.m==='간편결제');$('#cashBox').hidden=pay.m!=='현금';$('#bankBox').hidden=pay.m!=='계좌이체';$('#crRow').hidden=!(pay.m==='현금'||pay.m==='계좌이체');
+  if(pay.m==='계좌이체'){const bk=CFG.bank||{};$('#bankAmt').textContent=won(amt);
+    $('#bankInfo').innerHTML=bk.acct?`<div class="bankline"><small>${esc(bk.name||'')} · 예금주 ${esc(bk.holder||'')}</small>${esc(bk.acct)}</div>`:'<p class="danger" style="margin:0;font-weight:600">받을 계좌가 아직 없어요. 상단 [설정]에서 계좌번호를 넣어 주세요.</p>';
+    $('#bankCopy').disabled=$('#bankBig').disabled=!bk.acct}
   $('#termAmt').textContent=won(amt);$('#crBtn').setAttribute('aria-pressed',!!pay.cr);$('#crBtn').textContent=pay.cr?'발급함':'발급 안 함';
   const recv=+$('#recv').value||0,short=pay.m==='현금'&&recv>0&&recv<amt;
   $('#chg').textContent=recv?(short?'부족 '+won(amt-recv):won(recv-amt)):'0원';$('#chg').style.color=short?'var(--red2)':'var(--ok)';
@@ -839,12 +861,20 @@ $('#recv').oninput=rPay;
 $$('[data-c]').forEach(b=>b.onclick=()=>{const v=b.dataset.c,amt=+$('#amt').value||0;$('#recv').value=v==='exact'?amt:v==='0'?'':(+$('#recv').value||0)+(+v);rPay()});
 $('#payX').onclick=()=>$('#payD').close();
 $('#crBtn').onclick=()=>{pay.cr=!pay.cr;rPay()};
+$('#bankCopy').onclick=()=>{const bk=CFG.bank||{};copy(`${bk.name||''} ${bk.acct||''} ${bk.holder||''}`.trim(),'계좌번호를 복사했어요')};
+let qrLib=null;const loadQR=()=>qrLib||(qrLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=()=>ok(window.QRCode);sc.onerror=()=>{qrLib=null;no()};document.head.append(sc)}));
+$('#bankBig').onclick=async()=>{const bk=CFG.bank||{},amt=Math.min(payCtx().remain,Math.max(0,+$('#amt').value||0));
+  $('#bdBank').textContent=bk.name||'';$('#bdAcct').textContent=bk.acct||'';$('#bdHolder').textContent=bk.holder?'예금주 '+bk.holder:'';$('#bdAmt').textContent=won(amt);
+  $('#bdQR').innerHTML='';$('#bdQRt').textContent='';$('#bankD').showModal();
+  if(bk.link&&/^https:\/\//.test(bk.link)){try{const Q=await loadQR();new Q($('#bdQR'),{text:bk.link,width:240,height:240,correctLevel:Q.CorrectLevel.M});$('#bdQRt').textContent='휴대폰 카메라로 찍으면 송금 화면이 열려요. 금액은 위 금액을 넣어 주세요.'}
+    catch(e){$('#bdQRt').textContent='QR을 불러오지 못했어요 (인터넷 확인). 계좌번호로 보내 주세요.'}}};
 $('#payD').addEventListener('cancel',e=>{if(draft?.target==='T'&&draft.paid.length)e.preventDefault()});
 $('#payF').onsubmit=e=>{e.preventDefault();guard(async()=>{
   const c=payCtx(),amt=Math.min(c.remain,Math.round(+$('#amt').value||0));if(amt<=0)return;
   const recv=pay.m==='현금'?(+$('#recv').value||amt):0;
   const part={m:pay.m,amt,ts:Date.now(),appr:$('#appr').value.trim().slice(0,20)};
   if(pay.m==='현금'){part.recv=recv;part.chg=recv-amt;part.cr=!!pay.cr}
+  if(pay.m==='계좌이체')part.cr=!!pay.cr;
   const mkSale=(lab,items,d,paid,voids)=>{const sub=subOf(items),disc=discOf(sub,d);const o={ts:Date.now(),day:today(),label:lab,items,sub,disc,svc:svcOf(items),total:sub-disc,pays:paid,voids:voids||[],cx:false};return {...o,...saleAgg(o)}};
   let done=false,lab='';
   if(c.t==='T'){
@@ -914,7 +944,7 @@ async function loadPeriod(){
 const kpiHTML=t=>`<div class="k big"><span>순매출</span><b>${won(t.net)}</b></div>
   <div class="k"><span>결제 건수</span><b>${t.n}건</b></div>
   <div class="k"><span>객단가 (건당 평균)</span><b>${won(t.n?t.net/t.n:0)}</b></div>
-  <div class="k"><span>결제 수단별</span><div class="rows"><span>카드</span><b class="num">${won(t.card)}</b><span>현금</span><b class="num">${won(t.cash)}</b><span>간편결제</span><b class="num">${won(t.easy)}</b></div></div>
+  <div class="k"><span>결제 수단별</span><div class="rows"><span>카드</span><b class="num">${won(t.card)}</b><span>현금</span><b class="num">${won(t.cash)}</b><span>간편결제</span><b class="num">${won(t.easy)}</b><span>계좌이체</span><b class="num">${won(t.bank)}</b></div></div>
   <div class="k"><span>할인·서비스</span><div class="rows"><span>할인</span><b class="num">${won(t.dsc)}</b><span>서비스</span><b class="num">${won(t.sv)}</b></div></div>`;
 let pLoading='';
 async function rPeriod(force){
@@ -932,7 +962,7 @@ async function rPeriod(force){
   $('#pChart').innerHTML=rows.map(r=>`<div class="vb ${r.net===mx&&r.net>0?'max':''} ${r.key===nowKey?'now':''}" title="${esc(r.full)} ${won(r.net)}">${sm==='year'&&r.net?`<em>${man(r.net)}</em>`:''}<i style="height:${r.net/mx*100}%"></i><span>${esc(r.lab)}</span></div>`).join('');
   $('#pCol').textContent=sm==='month'?'날짜':'월';
   const shown=rows.filter(r=>r.n||r.net);
-  $('#pRows').innerHTML=shown.length?shown.map(r=>`<tr><td>${esc(r.full)}</td><td class="num">${r.n}건</td><td class="num"><b>${won(r.net)}</b></td><td class="num">${won(r.card)}</td><td class="num">${won(r.cash)}</td><td class="num">${won(r.easy)}</td><td class="num">${won(r.dsc+r.sv)}</td></tr>`).join('')+`<tr><td><b>합계</b></td><td class="num"><b>${tot.n}건</b></td><td class="num"><b>${won(tot.net)}</b></td><td class="num">${won(tot.card)}</td><td class="num">${won(tot.cash)}</td><td class="num">${won(tot.easy)}</td><td class="num">${won(tot.dsc+tot.sv)}</td></tr>`:'<tr><td colspan="7" class="empty">이 기간 매출이 없어요</td></tr>';
+  $('#pRows').innerHTML=shown.length?shown.map(r=>`<tr><td>${esc(r.full)}</td><td class="num">${r.n}건</td><td class="num"><b>${won(r.net)}</b></td><td class="num">${won(r.card)}</td><td class="num">${won(r.cash)}</td><td class="num">${won(r.easy)}</td><td class="num">${won(r.bank)}</td><td class="num">${won(r.dsc+r.sv)}</td></tr>`).join('')+`<tr><td><b>합계</b></td><td class="num"><b>${tot.n}건</b></td><td class="num"><b>${won(tot.net)}</b></td><td class="num">${won(tot.card)}</td><td class="num">${won(tot.cash)}</td><td class="num">${won(tot.easy)}</td><td class="num">${won(tot.bank)}</td><td class="num">${won(tot.dsc+tot.sv)}</td></tr>`:'<tr><td colspan="8" class="empty">이 기간 매출이 없어요</td></tr>';
   if(sm==='month'){const days=rows.filter(r=>r.n).length,best=rows.reduce((a,r)=>r.net>a.net?r:a,rows[0]);
     $('#pInfo').innerHTML=days?`영업한 날 <b>${days}일</b> · 하루 평균 <b class="num">${won(tot.net/days)}</b> · 가장 많이 판 날 <b>${esc(best.full)} ${won(best.net)}</b>`:'이 달에는 기록된 매출이 없어요.'}
   else{const pct=tot.net/104000000*100;
@@ -958,9 +988,9 @@ function rSales(){
   $('#kgrid').innerHTML=`<div class="k big"><span>순매출</span><b>${won(sum)}</b></div>
   <div class="k"><span>결제 건수</span><b>${ok.length}건</b><span class="mute" style="font-size:13px">${ncx?`취소 ${ncx}건 제외`:'취소 없음'}</span></div>
   <div class="k"><span>객단가 (건당 평균)</span><b>${won(ok.length?sum/ok.length:0)}</b></div>
-  <div class="k"><span>결제 수단별</span><div class="rows"><span>카드</span><b class="num">${won(by('카드'))}</b><span>현금</span><b class="num">${won(by('현금'))}</b><span>간편결제</span><b class="num">${won(by('간편결제'))}</b></div></div>
+  <div class="k"><span>결제 수단별</span><div class="rows"><span>카드</span><b class="num">${won(by('카드'))}</b><span>현금</span><b class="num">${won(by('현금'))}</b><span>간편결제</span><b class="num">${won(by('간편결제'))}</b><span>계좌이체</span><b class="num">${won(by('계좌이체'))}</b></div></div>
   <div class="k"><span>할인·서비스</span><div class="rows"><span>할인</span><b class="num">${won(disc)}</b><span>서비스</span><b class="num">${won(svc)}</b></div></div>`;
-  $('#recon').innerHTML=`<b>마감 대조</b> · 카드단말기 일 마감 집계와 비교하세요: 카드 <b class="num">${cnt('카드')}건 ${won(by('카드'))}</b>, 간편결제 <b class="num">${cnt('간편결제')}건 ${won(by('간편결제'))}</b>. 현금 서랍에는 <b class="num">${won(by('현금'))}</b>이 늘어 있어야 해요${pays.some(p=>p.cr)?` (그중 현금영수증 발급 ${won(pays.filter(p=>p.cr).reduce((a,p)=>a+p.amt,0))})`:''}.${taxNotes().length?`<br><b>세금</b> · ${esc(taxNotes()[0])}`:''}`;
+  $('#recon').innerHTML=`<b>마감 대조</b> · 카드단말기 일 마감 집계와 비교하세요: 카드 <b class="num">${cnt('카드')}건 ${won(by('카드'))}</b>, 간편결제 <b class="num">${cnt('간편결제')}건 ${won(by('간편결제'))}</b>. ${cnt('계좌이체')?`계좌이체 <b class="num">${cnt('계좌이체')}건 ${won(by('계좌이체'))}</b>은 통장 입금 내역과 비교하세요. `:''}현금 서랍에는 <b class="num">${won(by('현금'))}</b>이 늘어 있어야 해요${pays.some(p=>p.cr)?` (그중 현금영수증 발급 ${won(pays.filter(p=>p.cr).reduce((a,p)=>a+p.amt,0))})`:''}.${taxNotes().length?`<br><b>세금</b> · ${esc(taxNotes()[0])}`:''}`;
   const c={};ok.forEach(s=>s.items.forEach(i=>{c[i.name]=(c[i.name]||0)+i.qty}));
   const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=top[0]?.[1]||1;
   const vs=all.flatMap(s=>s.voids||[]).sort((a,b)=>b.ts-a.ts);
@@ -981,7 +1011,7 @@ function rSales(){
 }
 $('#csv').onclick=()=>{
   if(sm!=='day'){const c=pCache[sm+':'+(sm==='month'?pmon:pyear)];if(!c)return toast('아직 불러오는 중이에요',1);
-    const rows=[[sm==='month'?'날짜':'월','건수','매출','카드','현금','간편결제','할인','서비스'],...c.rows.map(r=>[r.full,r.n,r.net,r.card,r.cash,r.easy,r.dsc,r.sv]),['합계',c.tot.n,c.tot.net,c.tot.card,c.tot.cash,c.tot.easy,c.tot.dsc,c.tot.sv]];
+    const rows=[[sm==='month'?'날짜':'월','건수','매출','카드','현금','간편결제','계좌이체','할인','서비스'],...c.rows.map(r=>[r.full,r.n,r.net,r.card,r.cash,r.easy,r.bank,r.dsc,r.sv]),['합계',c.tot.n,c.tot.net,c.tot.card,c.tot.cash,c.tot.easy,c.tot.bank,c.tot.dsc,c.tot.sv]];
     return copy(rows.map(r=>r.join('\t')).join('\n'),'복사했어요 — 엑셀이나 구글 시트에 붙여넣으세요')}
   const all=daySales();if(!all.length)return toast('복사할 내역이 없어요',1);
   const rows=[['결제시각','구분','주문내역','결제수단','승인번호','주문합계','할인','서비스','결제금액','상태'],...all.map(s=>[full(s.ts),s.label,s.items.map(i=>`${i.name}${i.svc?'(서비스)':''} x${i.qty}`).join(' / '),s.pays.map(p=>`${p.m} ${p.amt}`).join(' / '),s.pays.map(p=>p.appr).filter(Boolean).join(' / '),s.sub,s.disc,s.svc||0,s.total,s.cx?'취소':'완료'])];
@@ -1120,7 +1150,7 @@ async function bookRows(from,to){
   const sales=[];for(let i=0;i<days.length;i+=31)sales.push(...await Promise.all(days.slice(i,i+31).map(d=>agg(d,d).then(o=>({d,...o})))));
   const ex=await getDocs(query(collection(db,'expenses'),where('day','>=',from),where('day','<=',to)));
   const rows=[];
-  sales.filter(r=>r.net).forEach(r=>rows.push([r.d,'수입','매출',`음식 판매 ${r.n}건 (카드 ${r.card} / 간편결제 ${r.easy} / 현금 ${r.cash}${r.cashr?`, 그중 현금영수증 ${r.cashr}`:''})`,'',r.net,'카드·현금 매출','']));
+  sales.filter(r=>r.net).forEach(r=>rows.push([r.d,'수입','매출',`음식 판매 ${r.n}건 (카드 ${r.card} / 간편결제 ${r.easy} / 현금 ${r.cash} / 계좌이체 ${r.bank}${r.cashr?`, 현금영수증 발급 ${r.cashr}`:''})`,'',r.net,'카드·현금 매출','']));
   ex.docs.map(x=>x.data()).forEach(e=>rows.push([e.day,'비용',e.cat,e.item||'',e.vendor||'',e.amt,e.proof,'']));
   rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:(a[1]==='수입'?-1:1));
   const inc=rows.filter(r=>r[1]==='수입').reduce((a,r)=>a+r[5],0),exp=rows.filter(r=>r[1]==='비용').reduce((a,r)=>a+r[5],0);
@@ -1226,7 +1256,7 @@ $('#lockBtn').onclick=()=>{
   if(!LOCK&&!CFG.pin)return toast('먼저 위의 관리자 PIN을 설정해 주세요',1);
   LOCK=!LOCK;LS.set('pos-lock',LOCK);unlocked=LOCK;rLock();toast(LOCK?'이 기기를 테이블 전용으로 잠갔어요. 설정을 닫으면 적용돼요':'이 기기의 잠금을 풀었어요')};
 $('#shopD').addEventListener('close',()=>{if(GUEST)return;if(LOCK){unlocked=false;if(view!=='order')go('tables');else go('order')}});
-const openShop=()=>{rShopExtras();rLock();$('#gTable').innerHTML=Array.from({length:CFG.nT},(_,i)=>`<option value="${i+1}">${i+1}번 테이블</option>`).join('');$('#sN').value=CFG.shop;$('#sT').value=CFG.nT;tmp={c:'#c8321f',mode:'auto',...THEME};if(!HEX.test(tmp.c))tmp.c='#c8321f';$('#swC').value=tmp.c;rSw();$('#shopD').showModal()};
+const openShop=()=>{rShopExtras();rLock();const bk=CFG.bank||{};$('#bkName').value=bk.name||'';$('#bkAcct').value=bk.acct||'';$('#bkHolder').value=bk.holder||'';$('#bkLink').value=bk.link||'';$('#gTable').innerHTML=Array.from({length:CFG.nT},(_,i)=>`<option value="${i+1}">${i+1}번 테이블</option>`).join('');$('#sN').value=CFG.shop;$('#sT').value=CFG.nT;tmp={c:'#c8321f',mode:'auto',...THEME};if(!HEX.test(tmp.c))tmp.c='#c8321f';$('#swC').value=tmp.c;rSw();$('#shopD').showModal()};
 $('#gOn').onclick=()=>{if(!CFG.pin)return toast('먼저 위의 관리자 PIN을 설정해 주세요. 손님용 모드를 끌 때 필요해요',1);
   const n=+$('#gTable').value;ask(`이 기기를 ${n}번 테이블 손님용으로 바꿀까요?`,'손님은 이 테이블 주문과 직원 호출만 할 수 있어요.\n다시 직원용으로 돌리려면 화면 위 가게 이름을 빠르게 5번 누르고 관리자 PIN을 넣으세요.',
     [{t:'손님용으로 바꾸기',cls:'pri',fn:()=>{GUEST=n;LS.set('pos-guest',n);LOCK=false;LS.set('pos-lock',false);$('#shopD').close();unsubs.forEach(f=>f());unsubs=[];for(const d of Object.keys(salesSubs)){salesSubs[d]();delete salesSubs[d]}start()}}])};
@@ -1238,7 +1268,8 @@ $('#shopBtn').onclick=()=>{if(GUEST){const now=Date.now();if(now-tapT>2500)tapN=
 $('#shopF').onsubmit=e=>{e.preventDefault();const n=Math.max(1,Math.min(60,Math.round(+$('#sT').value||12)));
   const lost=Object.keys(TABLES).filter(k=>+k>n);if(lost.length)return toast(`${lost.join(', ')}번 테이블이 식사 중이라 줄일 수 없어요`,1);
   THEME={...tmp};LS.set('pos-theme',THEME);
-  guard(async()=>{await saveCfg({shop:$('#sN').value.trim()||'우리식당',nT:n});$('#shopD').close();toast('설정을 저장했어요')})};
+  const link=$('#bkLink').value.trim();if(link&&!/^https:\/\/\S+$/.test(link))return toast('송금 링크는 https:// 로 시작해야 해요',1);
+  guard(async()=>{await saveCfg({shop:$('#sN').value.trim()||'우리식당',nT:n,bank:{name:$('#bkName').value.trim(),acct:$('#bkAcct').value.trim(),holder:$('#bkHolder').value.trim(),link}});$('#shopD').close();toast('설정을 저장했어요')})};
 
 /* ---------- 시계 ---------- */
 const tick=()=>{const d=new Date();$('#clock').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}) ${hm(d)}`};
