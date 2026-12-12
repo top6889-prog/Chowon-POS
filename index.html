@@ -85,6 +85,7 @@ nav{display:flex;gap:6px;flex-wrap:wrap}
 nav button{background:transparent;color:var(--onacc);border:1px solid color-mix(in srgb,var(--onacc) 40%,transparent)}
 nav button[aria-current=true]{background:var(--onacc);color:var(--red);border-color:var(--onacc)}
 nav .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--mus);color:#3a2a00;font-size:12px;margin-left:4px}
+#lockPill{font-size:13px;font-weight:700;background:var(--onacc);color:var(--red);padding:3px 10px;border-radius:999px}
 #net{font-size:13px;font-weight:600;opacity:.9}#net.off{background:#1c1917;color:#ffd166;padding:3px 10px;border-radius:999px;opacity:1}
 #hdrSales{margin-left:auto;text-align:right;line-height:1.2;font-size:13px;opacity:.95}
 #hdrSales b{display:block;font-size:18px}
@@ -104,7 +105,7 @@ main{flex:1;overflow:auto;position:relative}
     <button data-v="tax">세금<span class="cnt" id="taxDot" hidden>!</span></button>
     <button data-v="menu">메뉴</button>
   </nav>
-  <span id="net">● 연결됨</span>
+  <span id="net">● 연결됨</span><span id="lockPill" hidden>테이블 전용</span>
   <div id="hdrSales">오늘 매출<b class="num" id="hdrTot">0원</b></div>
 </div></header>
 
@@ -448,7 +449,7 @@ nav button.lk{opacity:.75}nav button.lk::after{content:"";display:inline-block;w
   <label for="sT">홀 테이블 수</label><input id="sT" type="number" min="1" max="60" required>
   <span class="lb">이 기기 잠금</span>
   <div class="rw"><span id="lockState" style="font-size:15px"></span><button type="button" id="lockBtn">테이블 전용으로 잠그기</button></div>
-  <p class="mute" style="font-size:13px;margin:2px 0 0">잠그면 이 기기에서는 테이블 화면만 쓸 수 있고, 주방·매출·메뉴·설정은 관리자 PIN을 넣어야 열려요. 손님 테이블에 들고 다니는 태블릿에 쓰세요.</p>
+  <p class="mute" style="font-size:13px;margin:2px 0 0"><b>이 기기에만</b> 적용돼요. 태블릿마다 그 태블릿에서 직접 잠가 주세요. 잠그면 이 기기에서는 테이블 화면만 쓸 수 있고, 주방·매출·메뉴·설정은 관리자 PIN을 넣어야 열려요. 손님 테이블에 들고 다니는 태블릿에 쓰세요.</p>
   <span class="lb">포스 색상 (이 기기)</span><div class="sw" id="sw"></div>
   <div class="rw" style="margin-top:8px"><span class="mute" style="font-size:14px">직접 고르기</span><input type="color" id="swC" style="width:64px;padding:4px;cursor:pointer"></div>
   <span class="lb">화면 밝기 (이 기기)</span><div class="seg" id="modeSeg"><button type="button" class="chip" data-md="auto">자동</button><button type="button" class="chip" data-md="light">밝게</button><button type="button" class="chip" data-md="dark">어둡게</button></div>
@@ -572,7 +573,7 @@ let CFG={...DEFCFG},MENUS=[],TABLES={},TICKETS=[],SALES={},salesSubs={},loaded={
 const onErr=e=>{console.error(e);toast(errMsg(e),1)};
 function start(){
   unsubs.forEach(f=>f());unsubs=[];salesSubs={};
-  unsubs.push(onSnapshot(doc(db,'config','shop'),s=>{CFG={...DEFCFG,...(s.data()||{})};CFG_MA={mode:CFG.mascot||'default',img:CFG.mascotImg||''};render()},onErr));
+  unsubs.push(onSnapshot(doc(db,'config','shop'),s=>{if(s.exists()||!s.metadata?.fromCache)cfgLoaded=true;CFG={...DEFCFG,...(s.data()||{})};CFG_MA={mode:CFG.mascot||'default',img:CFG.mascotImg||''};render()},onErr));
   unsubs.push(onSnapshot(collection(db,'menus'),s=>{MENUS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));loaded.m=1;render()},onErr));
   unsubs.push(onSnapshot(collection(db,'tables'),s=>{TABLES={};s.docs.forEach(d=>TABLES[d.id]=d.data());loaded.t=1;onTables()},onErr));
   let first=true;
@@ -616,14 +617,15 @@ function leave(next){
   if(!dirty()){draft=null;next();return}
   ask('주방에 보내지 않은 변경이 있어요',`${label(draft.target)}의 변경 내용을 어떻게 할까요?`,[{t:'버리기',fn:()=>{draft=null;next()}},{t:'전송하고 나가기',cls:'pri',fn:()=>guard(async()=>{if(await send())next()})}]);
 }
-let LOCK=LS.get('pos-lock',false),unlocked=false;
+let LOCK=LS.get('pos-lock',false),unlocked=false,cfgLoaded=false;
+const lockWait=()=>{if(cfgLoaded)return false;toast('가게 설정을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요',1);return true};
 const lockedOut=v=>LOCK&&!unlocked&&v!=='tables'&&v!=='order';
 function go(v){if(v==='order'&&!draft)v='tables';if(lockedOut(v))v='tables';if(LOCK&&(v==='tables'||v==='order'))unlocked=false;view=v;if(v!=='order')LS.set('pos-view',v);
   $$('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $$('nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===v||(v==='order'&&b.dataset.v==='tables'));b.classList.toggle('lk',lockedOut(b.dataset.v))});
-  $('#main').scrollTop=0;render()}
+  $('#lockPill').hidden=!LOCK;$('#main').scrollTop=0;render()}
 $$('nav button').forEach(b=>b.onclick=()=>leave(()=>{mv.on=false;mv.src=null;const v=b.dataset.v;
-  if(lockedOut(v))return needPin('잠긴 화면이에요','이 기기는 테이블 전용으로 잠겨 있어요. 관리자 PIN을 넣으면 열리고, 테이블 화면으로 돌아오면 다시 잠겨요.',()=>{unlocked=true;go(v)});go(v)}));
+  if(lockedOut(v)){if(lockWait())return;return needPin('잠긴 화면이에요','이 기기는 테이블 전용으로 잠겨 있어요. 관리자 PIN을 넣으면 열리고, 테이블 화면으로 돌아오면 다시 잠겨요.',()=>{unlocked=true;go(v)})}go(v)}));
 function render(){
   $('#shopName').textContent=CFG.shop;document.title=CFG.shop+' POS';$('#hdrMa').innerHTML=maHTML(34);
   $('#hdrTot').textContent=won((SALES[today()]||[]).filter(s=>!s.cx).reduce((a,s)=>a+s.total,0));
@@ -1133,7 +1135,7 @@ function rShopExtras(){
   $$('#maSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ma===CFG_MA.mode));
   $('#maPrev').innerHTML=maHTML(64)||'<span class="mute" style="font-size:14px">캐릭터 꺼짐</span>';$('#maPick').hidden=CFG_MA.mode!=='custom'}
 $('#pinSet').onclick=()=>{
-  const setNew=()=>pinPrompt('새 관리자 PIN','숫자 4~6자리를 입력하세요. 비워 두고 확인을 누르면 PIN을 끕니다.','새 PIN',v=>v===''||/^\d{4,6}$/.test(v)||'숫자 4~6자리로 입력해 주세요',v=>{saveCfg({pin:v}).catch(onErr);CFG.pin=v;rShopExtras();toast(v?'PIN을 설정했어요':'PIN을 껐어요')});
+  const setNew=()=>pinPrompt('새 관리자 PIN','숫자 4~6자리를 입력하세요. 비워 두고 확인을 누르면 PIN을 끕니다.\nPIN을 끄면 잠긴 태블릿도 확인 버튼만으로 열려요.','새 PIN',v=>v===''||/^\d{4,6}$/.test(v)||'숫자 4~6자리로 입력해 주세요',v=>{saveCfg({pin:v}).catch(onErr);CFG.pin=v;rShopExtras();toast(v?'PIN을 설정했어요':'PIN을 껐어요')});
   if(CFG.pin)pinPrompt('지금 PIN 확인','바꾸기 전에 지금 쓰는 PIN을 입력하세요.','지금 PIN',v=>v===CFG.pin,setNew);else setNew()};
 $$('#maSeg button').forEach(b=>b.onclick=()=>{const m=b.dataset.ma;if(m==='custom'&&!MA_OK.test(CFG_MA.img)){CFG_MA.mode='custom';rShopExtras();return $('#maFile').click()}
   CFG_MA.mode=m;saveCfg({mascot:m}).catch(onErr);rShopExtras();render()});
@@ -1151,7 +1153,7 @@ $('#lockBtn').onclick=()=>{
   LOCK=!LOCK;LS.set('pos-lock',LOCK);unlocked=LOCK;rLock();toast(LOCK?'이 기기를 테이블 전용으로 잠갔어요. 설정을 닫으면 적용돼요':'이 기기의 잠금을 풀었어요')};
 $('#shopD').addEventListener('close',()=>{if(LOCK){unlocked=false;if(view!=='order')go('tables');else go('order')}});
 const openShop=()=>{rShopExtras();rLock();$('#sN').value=CFG.shop;$('#sT').value=CFG.nT;tmp={c:'#c8321f',mode:'auto',...THEME};if(!HEX.test(tmp.c))tmp.c='#c8321f';$('#swC').value=tmp.c;rSw();$('#shopD').showModal()};
-$('#shopBtn').onclick=()=>{if(LOCK&&!unlocked)return needPin('잠긴 기기예요','설정을 열려면 관리자 PIN을 넣어 주세요.',openShop);openShop()};
+$('#shopBtn').onclick=()=>{if(LOCK&&!unlocked){if(lockWait())return;return needPin('잠긴 기기예요','설정을 열려면 관리자 PIN을 넣어 주세요.',openShop)}openShop()};
 $('#shopF').onsubmit=e=>{e.preventDefault();const n=Math.max(1,Math.min(60,Math.round(+$('#sT').value||12)));
   const lost=Object.keys(TABLES).filter(k=>+k>n);if(lost.length)return toast(`${lost.join(', ')}번 테이블이 식사 중이라 줄일 수 없어요`,1);
   THEME={...tmp};LS.set('pos-theme',THEME);
